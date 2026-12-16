@@ -9,7 +9,8 @@ sudo ki-display-admin caller add claude
 - Prints token and the connector settings (URL, header, value).
 
 ## 2. Add the connector in claude.ai
-- Settings → Connectors → "Add custom connector".
+- Open https://claude.ai/customize/connectors (redirects to the "Plugins" settings page as of 2026-12) → "Hinzufügen" → custom connector.
+- Connectors are read when a session starts: test in a **new** chat / new Claude Code session.
 - Name: `KI-Display`; URL: `https://<DOMAIN>/mcp`.
 - Authentication: "API key" / request header: header `Authorization`, value `Bearer kdc_…` (scheme must be typed, Claude sends the value verbatim).
 - Changing auth later: remove and re-add the connector.
