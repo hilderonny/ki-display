@@ -2,7 +2,7 @@
 
 > Step-by-step guide executed by the user. Claude hands steps over in German.
 > The user reports after each section: step number + output (or "ok").
-> Placeholders: `<DOMAIN>` (e.g. `display.example.org`), `<ADMIN_USER>`, `<BRANCH>`. Never put real values in the repo.
+> Placeholders: `<DOMAIN>` (e.g. `display.example.org`), `<ADMIN_USER>`, `<SSH_PORT>` (provider may use a non-22 port), `<BRANCH>`. Never put real values in the repo.
 
 Status: ready for first run (relay v0.1.0, roadmap step 2). Not yet executed – see `operations.md`.
 
@@ -18,31 +18,42 @@ Target OS: Ubuntu 26.04 (user's VPS; Debian 12/13 and Ubuntu 24.04 should work a
 ```sh
 sudo apt update && sudo apt full-upgrade -y
 ```
-2.2 Admin user (skip if a sudo user with SSH key exists). As root:
+2.2 Admin user with SSH key (skip if a sudo user with key login exists). As root on the VPS:
 ```sh
 adduser <ADMIN_USER> && usermod -aG sudo <ADMIN_USER>
-mkdir -p /home/<ADMIN_USER>/.ssh && cp ~/.ssh/authorized_keys /home/<ADMIN_USER>/.ssh/
-chown -R <ADMIN_USER>:<ADMIN_USER> /home/<ADMIN_USER>/.ssh && chmod 700 /home/<ADMIN_USER>/.ssh
 ```
-- Check: new terminal: `ssh <ADMIN_USER>@<DOMAIN>` works with key, `sudo true` works.
+On the user's own PC (root on the VPS often has no key, so copying root's `authorized_keys` does not help):
+- Create key if missing: `ssh-keygen -t ed25519`
+- Copy key (password asked one last time): Linux/macOS `ssh-copy-id -p <SSH_PORT> <ADMIN_USER>@<DOMAIN>`; Windows PowerShell:
+  `type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh -p <SSH_PORT> <ADMIN_USER>@<DOMAIN> "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"`
+- "REMOTE HOST IDENTIFICATION HAS CHANGED": compare with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the VPS; only if equal remove the stale entry with `ssh-keygen -R <DOMAIN>` (happened in first run: VPS reinstalled / domain reused).
+- Check: new terminal: `ssh -p <SSH_PORT> <ADMIN_USER>@<DOMAIN>` works without password, `sudo true` works.
 
-2.3 Disable password and root login. **Keep the current SSH session open until the check succeeds.**
+2.3 Determine the SSH port (needed for the firewall):
+```sh
+sudo sshd -T | grep -E '^port'
+sudo ss -tlnp | grep -E 'sshd|systemd'
+```
+- Expected: the port the user connects with (`<SSH_PORT>`). Ubuntu ≥ 24.04 uses socket activation, so the listener may show as `systemd`.
+
+2.4 Disable password and root login. **Keep the current SSH session open until the check succeeds.**
 ```sh
 printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no\n' | sudo tee /etc/ssh/sshd_config.d/10-hardening.conf
-sudo sshd -t && sudo systemctl reload ssh
+sudo sshd -t && sudo systemctl restart ssh
+sudo sshd -T | grep -E '^(passwordauthentication|permitrootlogin|kbdinteractiveauthentication)'
 ```
-- Expected: no output from `sshd -t`.
+- Expected: all three lines end with `no`.
 - Check: new terminal login as `<ADMIN_USER>` still works.
 
-2.4 Firewall:
+2.5 Firewall (**use `<SSH_PORT>`, otherwise SSH is locked out**):
 ```sh
 sudo apt install -y ufw
-sudo ufw allow OpenSSH && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw allow 443/udp
+sudo ufw allow <SSH_PORT>/tcp && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw allow 443/udp
 sudo ufw enable
 ```
-- Check: `sudo ufw status` → OpenSSH, 80/tcp, 443/tcp, 443/udp ALLOW.
+- Check: `sudo ufw status` → `<SSH_PORT>`/tcp, 80/tcp, 443/tcp, 443/udp ALLOW; new terminal login still works.
 
-2.5 Automatic security updates:
+2.6 Automatic security updates:
 ```sh
 sudo apt install -y unattended-upgrades && sudo dpkg-reconfigure -f noninteractive unattended-upgrades
 ```

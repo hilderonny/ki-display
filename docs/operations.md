@@ -8,8 +8,9 @@ Updated after every user report.
 |---|---|
 | OS | Ubuntu 26.04 |
 | Setup | in progress: repo cloned (`main`, after PR #1); further steps to be reported |
+| SSH | non-default port (value kept off repo); key login for admin user works (2.2 done) |
 | Version / commit | – |
-| Deviations from guide | – |
+| Deviations from guide | 2.2: root had no key → key copied from Windows PC; stale host key removed after fingerprint check. Guide updated. |
 
 ### Displays
 | Name | Profile | Setup | Notes |
