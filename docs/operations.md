@@ -31,6 +31,7 @@ Host check 2026-12-16 notes:
 |---|---|---|---|
 | 2026-12-16 | step 1 | local relay (container) | 14/14 pass |
 | 2026-12-16 | ef5a2f6 | production, no token (from cloud session) | 8 pass, 6 skip (need verifier token), 0 fail |
+| 2026-12-16 | ef5a2f6 | production, verifier token (on VPS, option A) | 12 pass, 1 fail, 1 skip: show_html "content id mismatch" – race in check (restored content of a previous run matched first); fixed in checks.ts, rerun pending |
 
 ## 2. Managing displays
 All via `sudo ki-display-admin` on the VPS (German help: `sudo ki-display-admin --help`):
