@@ -14,6 +14,5 @@ section "Firewall";      ufw status 2>&1 | head -12
 section "SSH password login"; sshd -T 2>/dev/null | grep -E '^(passwordauthentication|permitrootlogin)'
 section "Unattended upgrades"; systemctl is-enabled unattended-upgrades 2>&1
 section "Local health";  curl -fsS http://127.0.0.1:8787/health; echo
-section "HTTP redirect"; curl -sS -o /dev/null -w '%{http_code} -> %{redirect_url}\n' "http://$DOMAIN/health"
 section "Certificate";   echo | openssl s_client -connect "$DOMAIN:443" -servername "$DOMAIN" 2>/dev/null | openssl x509 -noout -issuer -subject -enddate
 section "Config (non-secret keys)"; grep -E '^(HOST|PORT|PUBLIC_BASE_URL|DB_PATH)=' /etc/ki-display/relay.env | sed "s#$DOMAIN#<DOMAIN>#"

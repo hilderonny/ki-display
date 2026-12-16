@@ -1,5 +1,15 @@
 # Replace <DOMAIN> and copy to /etc/caddy/Caddyfile
+# Port 80 is closed on the VPS: no HTTP->HTTPS redirect, certificates via TLS-ALPN challenge on 443 only.
+{
+	auto_https disable_redirects
+}
+
 <DOMAIN> {
+	tls {
+		issuer acme {
+			disable_http_challenge
+		}
+	}
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000"

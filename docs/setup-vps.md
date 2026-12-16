@@ -2,14 +2,16 @@
 
 > Step-by-step guide executed by the user. Claude hands steps over in German.
 > The user reports after each section: step number + output (or "ok").
-> Placeholders: `<DOMAIN>` (e.g. `display.example.org`), `<ADMIN_USER>`, `<BRANCH>`. Never put real values in the repo.
+> Placeholders: `<DOMAIN>` (e.g. `display.example.org`), `<ADMIN_USER>`, `<SSH_PORT>` (provider may use a non-22 port), `<BRANCH>`. Never put real values in the repo.
 
 Status: ready for first run (relay v0.1.0, roadmap step 2). Not yet executed – see `operations.md`.
 
-Target OS: Debian 12/13 or Ubuntu 24.04 (amd64/arm64). Commands run as `<ADMIN_USER>` with sudo unless noted.
+Target OS: Ubuntu 26.04 (user's VPS; Debian 12/13 and Ubuntu 24.04 should work as well). Note: Ubuntu 26.04 ships sudo-rs and Rust coreutils; commands here avoid sudo flags they may not support. Commands run as `<ADMIN_USER>` with sudo unless noted.
 
 ## 1. Prerequisites
 1.1 VPS with one of the target OS versions, SSH access as root or a sudo user.
+1.1b Ports reachable from the internet: 443 (tcp, udp for HTTP/3) and `<SSH_PORT>`. Port 80 is not required (closed on the user's VPS; Caddy uses the TLS-ALPN challenge on 443, no HTTP redirect).
+
 1.2 DNS: A (and AAAA if the VPS has IPv6) record `<DOMAIN>` → VPS address.
 - Check (on VPS): `getent ahosts <DOMAIN>` → shows the VPS address(es).
 
@@ -18,31 +20,48 @@ Target OS: Debian 12/13 or Ubuntu 24.04 (amd64/arm64). Commands run as `<ADMIN_U
 ```sh
 sudo apt update && sudo apt full-upgrade -y
 ```
-2.2 Admin user (skip if a sudo user with SSH key exists). As root:
+2.2 Admin user with SSH key (skip if a sudo user with key login exists). As root on the VPS:
 ```sh
 adduser <ADMIN_USER> && usermod -aG sudo <ADMIN_USER>
-mkdir -p /home/<ADMIN_USER>/.ssh && cp ~/.ssh/authorized_keys /home/<ADMIN_USER>/.ssh/
-chown -R <ADMIN_USER>:<ADMIN_USER> /home/<ADMIN_USER>/.ssh && chmod 700 /home/<ADMIN_USER>/.ssh
 ```
-- Check: new terminal: `ssh <ADMIN_USER>@<DOMAIN>` works with key, `sudo true` works.
+On the user's own PC (root on the VPS often has no key, so copying root's `authorized_keys` does not help):
+- Create key if missing: `ssh-keygen -t ed25519`
+- Copy key (password asked one last time): Linux/macOS `ssh-copy-id -p <SSH_PORT> <ADMIN_USER>@<DOMAIN>`; Windows PowerShell:
+  `type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh -p <SSH_PORT> <ADMIN_USER>@<DOMAIN> "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"`
+- "REMOTE HOST IDENTIFICATION HAS CHANGED": compare with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the VPS; only if equal remove the stale entry with `ssh-keygen -R <DOMAIN>` (happened in first run: VPS reinstalled / domain reused).
+- Check: new terminal: `ssh -p <SSH_PORT> <ADMIN_USER>@<DOMAIN>` works without password, `sudo true` works.
 
-2.3 Disable password and root login. **Keep the current SSH session open until the check succeeds.**
+2.3 Determine the SSH port (needed for the firewall):
+```sh
+sudo sshd -T | grep -E '^port'
+sudo ss -tlnp | grep -E 'sshd|systemd'
+```
+- Expected: the port the user connects with (`<SSH_PORT>`). Ubuntu ≥ 24.04 uses socket activation, so the listener may show as `systemd`.
+
+2.4 *(optional, skipped on the user's VPS: other users need password login; root login was already disabled)* Disable password and root login. **Keep the current SSH session open until the check succeeds.**
 ```sh
 printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no\n' | sudo tee /etc/ssh/sshd_config.d/10-hardening.conf
-sudo sshd -t && sudo systemctl reload ssh
+sudo sshd -t && sudo systemctl restart ssh
+sudo sshd -T | grep -E '^(passwordauthentication|permitrootlogin|kbdinteractiveauthentication)'
 ```
-- Expected: no output from `sshd -t`.
+- Expected: all three lines end with `no`.
 - Check: new terminal login as `<ADMIN_USER>` still works.
 
-2.4 Firewall:
+2.4b Alternative to 2.4 (chosen on the user's VPS): key-only login just for the admin user:
+```sh
+printf 'Match User <ADMIN_USER>\n    PasswordAuthentication no\n    KbdInteractiveAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/10-admin-keyonly.conf
+sudo sshd -t && sudo systemctl restart ssh
+```
+
+2.5 Firewall *(optional if the hoster's firewall already allows only 80, 443 and `<SSH_PORT>`; the relay binds to 127.0.0.1 anyway – `check-host.sh` shows the listening ports)* (**use `<SSH_PORT>`, otherwise SSH is locked out**):
 ```sh
 sudo apt install -y ufw
-sudo ufw allow OpenSSH && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw allow 443/udp
+sudo ufw allow <SSH_PORT>/tcp && sudo ufw allow 443/tcp && sudo ufw allow 443/udp
 sudo ufw enable
 ```
-- Check: `sudo ufw status` → OpenSSH, 80/tcp, 443/tcp, 443/udp ALLOW.
+- Check: `sudo ufw status` → `<SSH_PORT>`/tcp, 443/tcp, 443/udp ALLOW; new terminal login still works.
 
-2.5 Automatic security updates:
+2.6 *(optional, not yet enabled on the user's VPS)* Automatic security updates:
 ```sh
 sudo apt install -y unattended-upgrades && sudo dpkg-reconfigure -f noninteractive unattended-upgrades
 ```
@@ -52,7 +71,7 @@ sudo apt install -y unattended-upgrades && sudo dpkg-reconfigure -f noninteracti
 3.1 Node.js 24 LTS (NodeSource) and build tools (for `better-sqlite3` if no prebuilt binary matches):
 ```sh
 sudo apt install -y curl ca-certificates gnupg git build-essential python3
-curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo bash -
 sudo apt install -y nodejs
 ```
 - Check: `node -v` → `v24.x`, `npm -v` → `11.x` or newer.
@@ -89,7 +108,7 @@ sudo cat /var/lib/ki-display/.ssh/id_ed25519.pub
 sudo -u kidisplay env GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=accept-new" \
   git clone --branch <BRANCH> git@github.com:hilderonny/ki-display.git /opt/ki-display
 ```
-- `<BRANCH>`: `main` once merged; until then the development branch named by Claude.
+- `<BRANCH>`: `main`.
 - Check: `sudo -u kidisplay git -C /opt/ki-display log -1 --oneline` shows the expected commit.
 
 4.4 Build and test:
@@ -131,8 +150,8 @@ sed 's/<DOMAIN>/<DOMAIN>/' /opt/ki-display/relay/deploy/Caddyfile.example | sudo
 sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 ```
 (Replace the second `<DOMAIN>` in the `sed` command with the real domain.)
-- Check: `curl -sI https://<DOMAIN>/health` → `HTTP/2 200` with `strict-transport-security`; `curl -sI http://<DOMAIN>/health` → `308` redirect to https.
-- On error: `journalctl -u caddy -n 50 --no-pager` (certificate issuance needs port 80/443 reachable and DNS correct).
+- Check: `curl -sI https://<DOMAIN>/health` → `HTTP/2 200` with `strict-transport-security`.
+- On error: `journalctl -u caddy -n 50 --no-pager` (certificate issuance needs port 443 reachable from the internet and DNS correct).
 
 ## 7. Verification
 7.1 Reboot test: `sudo reboot`; after login: `systemctl is-active ki-display-relay caddy` → `active` twice.
@@ -141,7 +160,7 @@ sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 ```sh
 sudo sh /opt/ki-display/relay/deploy/check-host.sh <DOMAIN>
 ```
-Claude checks: OS/versions, services enabled+active, port 8787 bound to 127.0.0.1 only, firewall, SSH hardening, certificate issuer/expiry, HTTP→HTTPS redirect.
+Claude checks: OS/versions, services enabled+active, port 8787 bound to 127.0.0.1 only, firewall, SSH hardening, certificate issuer/expiry. Port 80 is deliberately not checked (may be used by other applications later).
 
 7.3 Remote checks by Claude (no credentials): user tells Claude `<DOMAIN>`; Claude runs `VERIFY_BASE_URL=https://<DOMAIN> npm run verify:deployment`. Authenticated checks are skipped.
 
@@ -149,9 +168,8 @@ Claude checks: OS/versions, services enabled+active, port 8787 bound to 127.0.0.
 ```sh
 sudo ki-display-admin verifier add
 ```
-Then one of (see decision 0016):
+Chosen: option A (decision 0016).
 - **A (on VPS):** `cd /opt/ki-display/relay && sudo -u kidisplay env VERIFY_BASE_URL=https://<DOMAIN> VERIFY_TOKEN=<VERIFIER_TOKEN> npm run -s verify:deployment` → user sends output.
-- **B (from Claude's session):** user stores the verifier token as a network secret of the cloud environment for a dedicated verification host; requires a second DNS name and Caddy site – only if chosen.
 - Expected: `14 of 14 checks without failure`.
 
 7.5 Optionally remove the verifier afterwards: `sudo ki-display-admin verifier remove` (re-create for the next verification).

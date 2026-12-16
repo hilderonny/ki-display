@@ -6,9 +6,11 @@ Updated after every user report.
 ### Relay (VPS)
 | Item | State |
 |---|---|
-| Setup | not started |
+| OS | Ubuntu 26.04 |
+| Setup | sections 1–3 done (Node.js 24, Caddy installed; exact versions in check-host output later); section 4.1–4.3 done (user kidisplay, deploy key read-only, clone of `main` in /opt/ki-display); old ad-hoc clone can be removed |
+| SSH | non-default port (value kept off repo); key login for admin user works (2.2 done) |
 | Version / commit | – |
-| Deviations from guide | – |
+| Deviations from guide | 2.2: root had no key → key copied from Windows PC; stale host key removed after fingerprint check. Guide updated. 2.4 skipped by user decision: password login stays enabled for other users, root login already disabled by provider/config. 2.4b done (key-only for admin user). 2.5 (ufw) skipped by user decision. Hoster firewall: only 443 and SSH port (port 80 closed by user decision → Caddyfile without redirect/HTTP challenge; port 80 is not checked, may be used by other apps later). 2.6 (unattended-upgrades) not enabled yet by user decision. |
 
 ### Displays
 | Name | Profile | Setup | Notes |

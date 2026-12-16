@@ -1,6 +1,6 @@
 # 0017 – Relay design details (step 1)
 
-- **Status:** accepted (implementation details); items marked *(provisional)* await user confirmation
+- **Status:** accepted (items marked *(provisional)* confirmed by the user on 2026-12-16)
 - **Date:** 2026-12-16
 
 ## Context
@@ -19,7 +19,7 @@ Implementation of roadmap step 1 required concrete choices for auth, protocol, s
 - **Content:** IDs are random 128-bit base64url; `GET /c/<id>` serves HTML immutable with a default CSP *(provisional)*: scripts/styles inline + any https CDN, `connect-src https:`, no forms, plus CSP `sandbox allow-scripts` (opaque origin even when opened top-level). `frame-ancestors` is left open until the client page origin is decided (step 3). Overridable via `CONTENT_CSP`.
 - `show_url` content is stored for history but sent to the display as the external URL itself.
 - History limited to 100 items per display; the latest item is re-sent when a display connects.
-- **Deployment** *(provisional)*: git clone on the VPS with a read-only deploy key (repo is private), build on the VPS (`npm ci && npm run build`), systemd unit with hardening, Caddy on 443 with HSTS, relay bound to 127.0.0.1:8787. Updates via `deploy/update.sh`.
+- **Deployment** *(provisional)*: git clone on the VPS with a read-only deploy key (repo is private), build on the VPS (`npm ci && npm run build`), systemd unit with hardening, Caddy on 443 with HSTS (port 80 closed by user decision: no redirect, TLS-ALPN challenge only), relay bound to 127.0.0.1:8787. Updates via `deploy/update.sh`.
 
 ## Rationale
 Minimal moving parts, no secrets in config files, every role revocable, tests can exercise the full flow without real hardware.
