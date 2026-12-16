@@ -8,7 +8,7 @@
     "dev": "tsx watch src/index.ts",
     "admin": "node dist/cli.js",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.client.json",
     "verify:deployment": "NODE_USE_ENV_PROXY=1 tsx src/verify/run.ts"
   },
   "license": "UNLICENSED",

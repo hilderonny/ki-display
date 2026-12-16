@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { IncomingHttpHeaders } from "node:http";
 import type { WebSocket } from "ws";
 import type { Config } from "./config.js";
-import { CloseCode, parseClientMessage, type ServerMessage } from "./protocol.js";
+import { CloseCode, parseClientMessage, type DeviceInfo, type ServerMessage } from "./protocol.js";
 import type { Store, TokenPrincipal } from "./store.js";
 
 export type DeliveryResult =
@@ -26,6 +26,7 @@ interface Connection {
   pending: Map<string, Pending>;
   alive: boolean;
   connectedAt: number;
+  device: DeviceInfo | null;
 }
 
 export interface HubLogger {
@@ -51,6 +52,7 @@ export class DisplayHub {
     private readonly store: Store,
     private readonly config: Config,
     private readonly log: HubLogger,
+    private readonly clientBuild: string,
   ) {
     this.pingTimer = setInterval(() => this.heartbeat(), config.pingIntervalMs);
     this.pingTimer.unref();
@@ -64,6 +66,10 @@ export class DisplayHub {
     return this.connections.get(display)?.connectedAt ?? null;
   }
 
+  device(display: string): DeviceInfo | null {
+    return this.connections.get(display)?.device ?? null;
+  }
+
   /** Handles a new WebSocket; authenticates via Authorization header or a hello message. */
   attach(socket: WebSocket, headers: IncomingHttpHeaders): void {
     let authenticated = false;
@@ -71,7 +77,7 @@ export class DisplayHub {
       this.sendRaw(socket, { type: "error", message: reason });
       socket.close(code, reason);
     };
-    const authenticate = (token: string | null): boolean => {
+    const authenticate = (token: string | null, device?: DeviceInfo): boolean => {
       const principal = token ? this.store.resolveToken(token) : null;
       if (!principal || (principal.kind !== "display" && principal.kind !== "verifier") || !principal.display) {
         fail(CloseCode.Unauthorized, "unauthorized");
@@ -79,7 +85,7 @@ export class DisplayHub {
       }
       authenticated = true;
       clearTimeout(helloTimer);
-      this.register(socket, principal);
+      this.register(socket, principal, device ?? null);
       return true;
     };
 
@@ -96,17 +102,18 @@ export class DisplayHub {
       }
       if (!authenticated) {
         if (msg.type !== "hello") fail(CloseCode.Unauthorized, "hello expected");
-        else authenticate(msg.token);
+        else authenticate(msg.token, msg.device);
         return;
       }
       if (msg.type === "ack") this.handleAck(socket, msg.requestId, msg.ok, msg.detail);
+      else if (msg.type === "device") this.handleDevice(socket, msg.device);
     });
 
     const headerToken = bearerToken(headers);
     if (headers.authorization !== undefined) authenticate(headerToken);
   }
 
-  private register(socket: WebSocket, principal: TokenPrincipal): void {
+  private register(socket: WebSocket, principal: TokenPrincipal, device: DeviceInfo | null): void {
     const name = principal.display!;
     const display = this.store.getDisplay(name);
     if (!display) {
@@ -119,7 +126,7 @@ export class DisplayHub {
       this.drop(previous);
       previous.socket.close(CloseCode.Replaced, "replaced");
     }
-    const conn: Connection = { display: name, socket, pending: new Map(), alive: true, connectedAt: Date.now() };
+    const conn: Connection = { display: name, socket, pending: new Map(), alive: true, connectedAt: Date.now(), device };
     this.connections.set(name, conn);
     socket.on("pong", () => (conn.alive = true));
     socket.on("close", () => {
@@ -130,7 +137,14 @@ export class DisplayHub {
       this.drop(conn);
     });
     this.log.info({ display: name }, "display connected");
-    this.sendRaw(socket, { type: "welcome", display: name, label: display.label, profile: display.profile });
+    this.sendRaw(socket, {
+      type: "welcome",
+      display: name,
+      label: display.label,
+      profile: display.profile,
+      clientBuild: this.clientBuild,
+      pingIntervalMs: this.config.pingIntervalMs,
+    });
     this.onConnect(name);
   }
 
@@ -141,6 +155,10 @@ export class DisplayHub {
       p.resolve({ outcome: "disconnected" });
       conn.pending.delete(id);
     }
+  }
+
+  private handleDevice(socket: WebSocket, device: DeviceInfo): void {
+    for (const conn of this.connections.values()) if (conn.socket === socket) conn.device = device;
   }
 
   private handleAck(socket: WebSocket, requestId: string, ok: boolean, detail?: string): void {
@@ -182,6 +200,8 @@ export class DisplayHub {
       }
       conn.alive = false;
       conn.socket.ping();
+      // Application-level ping: browsers cannot observe WebSocket ping frames.
+      this.sendRaw(conn.socket, { type: "ping" });
     }
   }
 

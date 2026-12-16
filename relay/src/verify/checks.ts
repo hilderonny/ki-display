@@ -190,6 +190,22 @@ export async function runDeploymentChecks(opts: VerifyOptions): Promise<CheckRes
     assert(a.status === 404 && b.status === 404, `status ${a.status}/${b.status}`);
   });
 
+  let clientBuild: string | undefined;
+  await check("display client served", async () => {
+    const res = await get("/display/");
+    assert(res.status === 200, `status ${res.status}`);
+    const csp = res.headers.get("content-security-policy") ?? "";
+    assert(csp.includes("script-src 'self'") && csp.includes("frame-ancestors 'none'"), `client CSP: ${csp}`);
+    const build = /<meta name="client-build" content="([0-9a-f]{12})">/.exec(await res.text());
+    assert(build, "client build id missing");
+    clientBuild = build[1];
+    for (const file of ["app.js", "connection.js", "view.js", "sw.js"]) {
+      const r = await get(`/display/${file}`);
+      assert(r.status === 200 && r.headers.get("content-type")?.startsWith("text/javascript"), `${file}: ${r.status}`);
+    }
+    return `build ${clientBuild}`;
+  });
+
   // --- authenticated end-to-end checks (verifier token, probe display) ---
 
   const noToken = token ? undefined : "no verifier token";
@@ -219,6 +235,7 @@ export async function runDeploymentChecks(opts: VerifyOptions): Promise<CheckRes
         probe = new ProbeSocket(wsUrl(authBase), authHeaders);
         const welcome = await probe.waitForMessage("welcome", timeout);
         assert(welcome.display === PROBE_DISPLAY_NAME, `welcome for ${welcome.display}`);
+        if (clientBuild) assert(welcome.clientBuild === clientBuild, `client build ${welcome.clientBuild} != page ${clientBuild}`);
       },
       noToken ?? (client ? undefined : "MCP failed"),
     );
@@ -259,6 +276,7 @@ export async function runDeploymentChecks(opts: VerifyOptions): Promise<CheckRes
         assert(res.headers.get("content-type")?.startsWith("text/html"), "content type");
         const csp = res.headers.get("content-security-policy") ?? "";
         assert(csp.includes("sandbox allow-scripts") && !csp.includes("allow-same-origin"), `CSP: ${csp}`);
+        assert(csp.includes(`frame-ancestors ${new URL(contentUrl!).origin}`), `frame-ancestors missing: ${csp}`);
         assert(res.headers.get("x-content-type-options") === "nosniff", "nosniff missing");
         assert((await res.text()).includes(marker), "body mismatch");
       },
