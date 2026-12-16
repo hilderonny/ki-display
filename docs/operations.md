@@ -7,6 +7,7 @@ Updated after every user report.
 | Item | State |
 |---|---|
 | OS | Ubuntu 26.04 |
+| npm | 11.21.3 (bundled with Node 24; npm 12 notice ignored deliberately) |
 | Setup | sections 1–3 done (Node.js 24, Caddy installed; exact versions in check-host output later); section 4.1–4.3 done (user kidisplay, deploy key read-only, clone of `main` in /opt/ki-display); old ad-hoc clone can be removed |
 | SSH | non-default port (value kept off repo); key login for admin user works (2.2 done) |
 | Version / commit | – |
