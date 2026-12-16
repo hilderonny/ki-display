@@ -11,7 +11,7 @@ Updated after every user report.
 | Setup | sections 1–3 done (Node.js 24, Caddy installed; exact versions in check-host output later); section 4 done (user kidisplay, deploy key read-only, clone of `main` in /opt/ki-display, build ok, 16 tests passed on VPS); section 5 done (relay.env, service active, admin CLI); PR #2 pulled; old ad-hoc clone can be removed |
 | SSH | non-default port (value kept off repo); key login for admin user works (2.2 done) |
 | Versions | Ubuntu 26.04.1 LTS (kernel 7.0), Node v24.24.0, Caddy v2.11.9 |
-| Version / commit | relay 0.1.0, commit ef5a2f6 (merge PR #2) |
+| Version / commit | relay 0.1.0, commit 83385de (merge PR #3) |
 | Deviations from guide | 2.2: root had no key → key copied from Windows PC; stale host key removed after fingerprint check. Guide updated. 2.4 skipped by user decision: password login stays enabled for other users, root login already disabled by provider/config. 2.4b done (key-only for admin user). 2.5 (ufw) skipped by user decision. Hoster firewall: only 443 and SSH port (port 80 closed by user decision → Caddyfile without redirect/HTTP challenge; port 80 is not checked, may be used by other apps later). 2.6 (unattended-upgrades) not enabled yet by user decision. |
 
 Host check 2026-12-16 notes:
@@ -31,7 +31,8 @@ Host check 2026-12-16 notes:
 |---|---|---|---|
 | 2026-12-16 | step 1 | local relay (container) | 14/14 pass |
 | 2026-12-16 | ef5a2f6 | production, no token (from cloud session) | 8 pass, 6 skip (need verifier token), 0 fail |
-| 2026-12-16 | ef5a2f6 | production, verifier token (on VPS, option A) | 12 pass, 1 fail, 1 skip: show_html "content id mismatch" – race in check (restored content of a previous run matched first); fixed in checks.ts, rerun pending |
+| 2026-12-16 | ef5a2f6 | production, verifier token (on VPS, option A) | 12 pass, 1 fail, 1 skip: show_html "content id mismatch" – race in check (restored content of a previous run matched first); fixed in checks.ts (PR #3) |
+| 2026-12-16 | 83385de | production, verifier token (on VPS, option A) | **14/14 pass** |
 
 ## 2. Managing displays
 All via `sudo ki-display-admin` on the VPS (German help: `sudo ki-display-admin --help`):

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_CONTENT_CSP } from "../src/config.js";
+import { defaultContentCsp } from "../src/config.js";
 import { runDeploymentChecks } from "../src/verify/checks.js";
 import { callJson, FakeDisplay, mcpClient, startRelay, type TestRelay } from "./helpers.js";
 
@@ -49,7 +49,42 @@ describe("HTTP basics", () => {
   });
 });
 
+describe("display client files", () => {
+  it("serves the client page with build id and client CSP", async () => {
+    const redirect = await fetch(relay.baseUrl + "/display", { redirect: "manual" });
+    expect(redirect.status).toBe(301);
+    const res = await fetch(relay.baseUrl + "/display/");
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toMatch(/<meta name="client-build" content="[0-9a-f]{12}">/);
+    expect(html).not.toContain("__CLIENT_BUILD__");
+    const csp = res.headers.get("content-security-policy") ?? "";
+    expect(csp).toContain("script-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    for (const file of ["app.js", "connection.js", "view.js", "sw.js", "style.css", "manifest.webmanifest", "icon.svg"]) {
+      expect((await fetch(`${relay.baseUrl}/display/${file}`)).status, file).toBe(200);
+    }
+    expect((await fetch(relay.baseUrl + "/display/package.json")).status).toBe(404);
+    expect((await fetch(relay.baseUrl + "/display/..%2Fpackage.json")).status).toBe(404);
+  });
+});
+
 describe("display WebSocket", () => {
+  it("sends client build and ping interval in welcome; reports device info", async () => {
+    const d = display({});
+    await d.until(() => d.socket.readyState === d.socket.OPEN);
+    d.socket.send(JSON.stringify({ type: "hello", token: relay.displayToken, device: { viewportWidth: 1280, viewportHeight: 800, devicePixelRatio: 2, touch: true, client: "test" } }));
+    const welcome = await d.welcome();
+    expect(welcome).toMatchObject({ clientBuild: expect.stringMatching(/^[0-9a-f]{12}$/), pingIntervalMs: expect.any(Number) });
+    const client = await mcpClient(relay.baseUrl, relay.callerToken);
+    let list = await callJson(client, "list_displays", {});
+    expect(list.data.displays[0].device).toEqual({ viewportWidth: 1280, viewportHeight: 800, devicePixelRatio: 2, touch: true, client: "test" });
+    d.socket.send(JSON.stringify({ type: "device", device: { viewportWidth: 800, viewportHeight: 1280, devicePixelRatio: 2, touch: true } }));
+    await new Promise((r) => setTimeout(r, 100));
+    list = await callJson(client, "list_displays", {});
+    expect(list.data.displays[0].device).toMatchObject({ viewportWidth: 800, viewportHeight: 1280 });
+  });
+
   it("authenticates via hello message", async () => {
     const d = display({ hello: relay.displayToken });
     expect(await d.welcome()).toMatchObject({ display: "kueche", label: "Küche" });
@@ -109,7 +144,8 @@ describe("MCP tools", () => {
 
     const res = await fetch(data.url);
     expect(res.status).toBe(200);
-    expect(res.headers.get("content-security-policy")).toBe(DEFAULT_CONTENT_CSP);
+    expect(res.headers.get("content-security-policy")).toBe(defaultContentCsp(relay.baseUrl));
+    expect(res.headers.get("content-security-policy")).toContain(`frame-ancestors ${relay.baseUrl}`);
     expect(res.headers.get("content-type")).toMatch(/^text\/html/);
     expect(await res.text()).toBe(HTML);
 
@@ -197,7 +233,7 @@ describe("deployment checks against local relay", () => {
     const results = await runDeploymentChecks({ baseUrl: relay.baseUrl, token: relay.verifierToken, timeoutMs: 3000 });
     const failed = results.filter((r) => r.status === "fail");
     expect(failed).toEqual([]);
-    expect(results.filter((r) => r.status === "pass").length).toBe(13);
+    expect(results.filter((r) => r.status === "pass").length).toBe(14);
     expect(results.find((r) => r.name === "HSTS header")?.status).toBe("skip");
   });
 });

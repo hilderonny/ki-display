@@ -1,3 +1,5 @@
+import { DEFAULT_CLIENT_DIR } from "./client.js";
+
 export const DEFAULT_CONTENT_CSP = [
   "default-src 'none'",
   "script-src 'unsafe-inline' 'unsafe-eval' https:",
@@ -13,6 +15,11 @@ export const DEFAULT_CONTENT_CSP = [
   "sandbox allow-scripts",
 ].join("; ");
 
+/** Default content CSP plus frame-ancestors restricted to the relay's own origin (the display client). */
+export function defaultContentCsp(publicBaseUrl: string): string {
+  return `${DEFAULT_CONTENT_CSP}; frame-ancestors ${new URL(publicBaseUrl).origin}`;
+}
+
 export interface Config {
   host: string;
   port: number;
@@ -23,7 +30,10 @@ export interface Config {
   maxHtmlBytes: number;
   helloTimeoutMs: number;
   pingIntervalMs: number;
+  /** Explicit CSP override for /c/<id>; empty = default with frame-ancestors of publicBaseUrl. */
   contentCsp: string;
+  /** Directory with the display client files. */
+  clientDir: string;
 }
 
 function int(env: NodeJS.ProcessEnv, key: string, fallback: number): number {
@@ -46,7 +56,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Part
     maxHtmlBytes: int(env, "MAX_HTML_BYTES", 2_000_000),
     helloTimeoutMs: int(env, "HELLO_TIMEOUT_MS", 5000),
     pingIntervalMs: int(env, "PING_INTERVAL_MS", 30000),
-    contentCsp: env.CONTENT_CSP || DEFAULT_CONTENT_CSP,
+    contentCsp: env.CONTENT_CSP || "",
+    clientDir: env.CLIENT_DIR || DEFAULT_CLIENT_DIR,
     ...overrides,
   };
   if (!/^https?:\/\//.test(config.publicBaseUrl)) throw new Error("PUBLIC_BASE_URL must start with http:// or https://");

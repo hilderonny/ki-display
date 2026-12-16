@@ -1,6 +1,6 @@
 import type { Config } from "./config.js";
 import type { DeliveryResult, DisplayHub } from "./hub.js";
-import type { PowerState } from "./protocol.js";
+import type { DeviceInfo, PowerState } from "./protocol.js";
 import type { ContentRecord, ContentStatus, DisplayRecord, Store, TokenPrincipal } from "./store.js";
 import { generateContentId } from "./tokens.js";
 
@@ -27,6 +27,8 @@ export interface DisplayInfo {
   label: string;
   profile: DisplayRecord["profile"];
   online: boolean;
+  /** Actual device properties while online (viewport in CSS pixels). */
+  device: DeviceInfo | null;
   current: { contentId: string; kind: string; title: string | null; status: ContentStatus; createdAt: string } | null;
 }
 
@@ -81,6 +83,7 @@ export class RelayService {
         label: d.label,
         profile: d.profile,
         online: this.hub.isOnline(d.name),
+        device: this.hub.device(d.name),
         current: latest
           ? {
               contentId: latest.id,

@@ -21,6 +21,7 @@ docs/
   roadmap.md              milestones with acceptance criteria
   setup-vps.md            step-by-step VPS setup (user executes)
   setup-pi.md             step-by-step Pi setup (user executes)
+  setup-display.md        add a display on any browser device (user executes)
   operations.md           actual state, updates, monitoring, troubleshooting
   decisions/              one file per decision (NNNN-short-title.md)
 relay/                    relay + MCP server (TypeScript)
@@ -28,7 +29,7 @@ relay/                    relay + MCP server (TypeScript)
                           protocol.ts (display protocol types), cli.ts (admin CLI), verify/ (deployment checks)
   test/                   vitest integration tests (simulated displays)
   deploy/                 systemd unit, Caddyfile, admin wrapper, update.sh, check-host.sh
-display-client/           (planned) client page running in Chromium on the Pi
+display-client/           display client (plain JS ES modules + JSDoc, no build), served by the relay at /display/
 pi/                       (planned) Pi system files: CEC service, systemd units, kiosk config
 ```
 Update this section when directories are added.
@@ -56,8 +57,8 @@ Update this section when directories are added.
 ## Relay development
 ```
 cd relay && npm ci
-npm test                 # integration tests incl. deployment checks against a local relay
-npm run typecheck
+npm test                 # integration tests incl. deployment checks; browser E2E tests (Playwright, skipped if unavailable)
+npm run typecheck        # relay TS + display client JSDoc (tsconfig.client.json)
 npm run build && npm start
 VERIFY_BASE_URL=https://<DOMAIN> npm run verify:deployment   # production checks (decision 0016)
 ```

@@ -1,7 +1,8 @@
 import websocket from "@fastify/websocket";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
-import type { Config } from "./config.js";
+import { ClientFiles, clientCsp } from "./client.js";
+import { defaultContentCsp, type Config } from "./config.js";
 import { bearerToken, DisplayHub } from "./hub.js";
 import { createMcpServer } from "./mcp.js";
 import { RelayService } from "./service.js";
@@ -23,7 +24,8 @@ export async function buildApp(config: Config, store: Store, opts: { logger?: bo
     bodyLimit: config.maxHtmlBytes + 1_000_000,
     trustProxy: "127.0.0.1",
   });
-  const hub = new DisplayHub(store, config, fastify.log);
+  const client = new ClientFiles(config.clientDir);
+  const hub = new DisplayHub(store, config, fastify.log, client.build);
   const service = new RelayService(store, hub, config);
 
   fastify.addHook("onSend", async (_request, reply) => {
@@ -80,6 +82,20 @@ export async function buildApp(config: Config, store: Store, opts: { logger?: bo
 
   fastify.get("/ws", { websocket: true }, (socket, request) => hub.attach(socket, request.headers));
 
+  // --- Display client ---
+
+  fastify.get("/display", async (_request, reply) => reply.redirect("/display/", 301));
+  fastify.get<{ Params: { file?: string } }>("/display/:file", async (request, reply) => {
+    const file = client.get(request.params.file || "index.html");
+    if (!file) return reply.code(404).send({ error: "not found" });
+    return reply
+      .header("Content-Type", file.contentType)
+      .header("Content-Security-Policy", clientCsp(config.publicBaseUrl))
+      // Always revalidate; offline use is handled by the service worker.
+      .header("Cache-Control", "no-cache")
+      .send(file.body);
+  });
+
   // --- Content ---
 
   fastify.get<{ Params: { id: string } }>("/c/:id", async (request, reply) => {
@@ -90,7 +106,7 @@ export async function buildApp(config: Config, store: Store, opts: { logger?: bo
     }
     return reply
       .header("Content-Type", "text/html; charset=utf-8")
-      .header("Content-Security-Policy", config.contentCsp)
+      .header("Content-Security-Policy", config.contentCsp || defaultContentCsp(config.publicBaseUrl))
       .header("Cache-Control", "public, max-age=86400, immutable")
       .send(content.html);
   });

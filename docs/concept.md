@@ -45,7 +45,8 @@ Claude generates **complete HTML** (resources inline or via CDN), designed for t
 - **Serving** stored content with a restrictive Content-Security-Policy.
 - **WebSocket hub:** sends displays only the content URL, never the HTML itself.
 
-### 2.3 Display (Raspberry Pi 4/5)
+### 2.3 Display (any browser; primary: Raspberry Pi 4/5)
+Displays are any browser devices (Pi kiosk, tablets, browser windows on PC monitors), added/removed dynamically. The client page is served by the relay at `/display/` with a service worker (decision 0018). Pi specifics:
 - Raspberry Pi OS Lite, **cage** (Wayland kiosk compositor) + **Chromium** in kiosk mode.
 - **Client page:** WebSocket to relay, auto-reconnect, loads content into a **sandboxed iframe** (`sandbox="allow-scripts"`, no `allow-same-origin`), reports `shown`/`error`.
 - **CEC service:** small local service switching the screen via HDMI-CEC.
@@ -61,6 +62,7 @@ UI text on the display is German.
 | `POST /mcp` | MCP (stateless Streamable HTTP) | caller or verifier token |
 | `GET /ws` | display WebSocket | display/verifier token via header or `hello` |
 | `GET /c/<id>` | stored HTML with content CSP | none (unguessable ID) |
+| `GET /display/` | display client (static, service worker) | none; token via `#token=` fragment, sent in `hello` |
 
 Details: decision 0017; protocol types: `relay/src/protocol.ts`.
 
@@ -87,7 +89,7 @@ Details: decision 0017; protocol types: `relay/src/protocol.ts`.
 
 **Open questions**
 - Exact CSP (allow CDNs vs. inline only).
-- Is the client page served locally on the Pi or by the relay?
+- Screen power on the Pi: how the browser client and the local CEC helper connect (step 4).
 - Protection of content URLs (ID only vs. signed).
 - Connector auth (static token vs. OAuth, depending on claude.ai requirements).
 
