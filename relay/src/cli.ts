@@ -62,7 +62,14 @@ if (values.help || !group) {
   process.exit(0);
 }
 
-const store = new Store(loadConfig().dbPath);
+const config = loadConfig();
+const store = new Store(config.dbPath);
+
+/** Prints the ready-to-open client URL; the slot keeps several displays apart in one browser. */
+function printDisplayUrl(name: string, token: string): void {
+  console.log("Adresse zum Öffnen im Browser des Displays (enthält das Token, nicht weitergeben):\n");
+  console.log(`  ${config.publicBaseUrl}/display/?slot=${name}#token=${token}\n`);
+}
 
 function profileFrom(base?: DisplayProfile): DisplayProfile {
   const input = values.input ?? base?.input;
@@ -94,8 +101,8 @@ switch (`${group} ${action ?? ""}`.trim()) {
       store.addDisplay(n, values.label!, profileFrom());
       store.addToken("display", n, n, token);
     })();
-    console.log(`Display "${n}" angelegt.`);
-    printToken(token);
+    console.log(`Display "${n}" angelegt.\n`);
+    printDisplayUrl(n, token);
     break;
   }
   case "display update": {
@@ -130,8 +137,8 @@ switch (`${group} ${action ?? ""}`.trim()) {
       store.removeTokens("display", n);
       store.addToken("display", n, n, token);
     })();
-    console.log(`Neues Token für "${n}". Das alte ist ungültig.`);
-    printToken(token);
+    console.log(`Neues Token für "${n}". Das alte ist ungültig.\n`);
+    printDisplayUrl(n, token);
     break;
   }
   case "caller add": {
@@ -142,6 +149,10 @@ switch (`${group} ${action ?? ""}`.trim()) {
     store.addToken("caller", n, null, token);
     console.log(`Aufrufer "${n}" angelegt.`);
     printToken(token);
+    console.log("Für einen Connector in claude.ai (Anmeldung „API key“):\n");
+    console.log(`  URL:    ${config.publicBaseUrl}/mcp`);
+    console.log("  Header: Authorization");
+    console.log(`  Wert:   Bearer ${token}\n`);
     break;
   }
   case "caller list": {

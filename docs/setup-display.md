@@ -7,12 +7,11 @@
 ```sh
 sudo ki-display-admin display add <NAME> --label "<Label>" --width <px> --height <px> --distance <m> --input none|touch|remote
 ```
-- Prints the display token once (`kdd_…`). Width/height: the screen's CSS viewport (e.g. 1920x1080 TV, 1180x820 iPad landscape); distance: typical viewing distance in meters.
+- Prints the complete client URL once: `https://<DOMAIN>/display/?slot=<NAME>#token=<DISPLAY_TOKEN>` (slot = display name, so several displays can share one browser). `display token <NAME>` rotates the token and prints a new URL. Width/height: the screen's CSS viewport (e.g. 1920x1080 TV, 1180x820 iPad landscape); distance: typical viewing distance in meters.
 - Check: `sudo ki-display-admin display list` shows the display.
 
 ## 2. Open the client on the device
-- Browser address: `https://<DOMAIN>/display/#token=<DISPLAY_TOKEN>`
-- Several displays in one browser (e.g. one window per monitor): `https://<DOMAIN>/display/?slot=<NAME>#token=<DISPLAY_TOKEN>` – each window its own slot.
+- Open the URL printed in step 1 (copy & paste). Several displays in one browser (e.g. one window per monitor) work out of the box, one window per display URL.
 - Expected: clock, label, "Verbunden – bereit"; the token disappears from the address bar.
 - Tablets: "Zum Home-Bildschirm" (iOS Safari: Share → Zum Home-Bildschirm; Android Chrome: ⋮ → App installieren) for fullscreen without browser UI; otherwise tap "Vollbild".
 - Reset stored token: open `…/display/#reset` (with `?slot=` if used).
