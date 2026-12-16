@@ -45,7 +45,13 @@ sudo sshd -T | grep -E '^(passwordauthentication|permitrootlogin|kbdinteractivea
 - Expected: all three lines end with `no`.
 - Check: new terminal login as `<ADMIN_USER>` still works.
 
-2.5 Firewall (**use `<SSH_PORT>`, otherwise SSH is locked out**):
+2.4b Alternative to 2.4 (chosen on the user's VPS): key-only login just for the admin user:
+```sh
+printf 'Match User <ADMIN_USER>\n    PasswordAuthentication no\n    KbdInteractiveAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/10-admin-keyonly.conf
+sudo sshd -t && sudo systemctl restart ssh
+```
+
+2.5 Firewall *(optional if the hoster's firewall already allows only 80, 443 and `<SSH_PORT>`; the relay binds to 127.0.0.1 anyway – `check-host.sh` shows the listening ports)* (**use `<SSH_PORT>`, otherwise SSH is locked out**):
 ```sh
 sudo apt install -y ufw
 sudo ufw allow <SSH_PORT>/tcp && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw allow 443/udp
