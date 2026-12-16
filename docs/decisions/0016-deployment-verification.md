@@ -21,7 +21,7 @@ The user sets up VPS and Pis manually following Claude's guides. Errors in the s
 
 ## Constraints found in step 1
 - Outbound HTTPS from the cloud session goes through an egress proxy that **re-terminates TLS**: the real certificate, HTTP→HTTPS redirect (plain HTTP not proxied) and open ports cannot be checked from the session. These are covered by `relay/deploy/check-host.sh`, run by the user on the VPS; Claude evaluates its output.
-- The proxy can inject a stored credential into requests to a host, but then also into the negative checks for that host. Authenticated checks from the session therefore need a separate host name (`VERIFY_AUTH_BASE_URL`, option B) – otherwise the user runs the suite on the VPS with the verifier token (option A). Choice pending with the user.
+- The proxy can inject a stored credential into requests to a host, but then also into the negative checks for that host. Authenticated checks from the session therefore need a separate host name (`VERIFY_AUTH_BASE_URL`, option B) – otherwise the user runs the suite on the VPS with the verifier token (option A). **User chose option A (2026-12-16).**
 - Implemented: `relay/src/verify/checks.ts` (14 checks), CLI `npm run verify:deployment` (`VERIFY_BASE_URL`, optional `VERIFY_AUTH_BASE_URL`, `VERIFY_TOKEN`); the same checks run in the test suite against a local relay.
 
 ## Rationale

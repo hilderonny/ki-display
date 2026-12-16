@@ -1,6 +1,6 @@
 # 0017 – Relay design details (step 1)
 
-- **Status:** accepted (implementation details); items marked *(provisional)* await user confirmation
+- **Status:** accepted (items marked *(provisional)* confirmed by the user on 2026-12-16)
 - **Date:** 2026-12-16
 
 ## Context

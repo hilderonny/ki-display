@@ -6,7 +6,7 @@
 
 Status: ready for first run (relay v0.1.0, roadmap step 2). Not yet executed – see `operations.md`.
 
-Target OS: Debian 12/13 or Ubuntu 24.04 (amd64/arm64). Commands run as `<ADMIN_USER>` with sudo unless noted.
+Target OS: Ubuntu 26.04 (user's VPS; Debian 12/13 and Ubuntu 24.04 should work as well). Note: Ubuntu 26.04 ships sudo-rs and Rust coreutils; commands here avoid sudo flags they may not support. Commands run as `<ADMIN_USER>` with sudo unless noted.
 
 ## 1. Prerequisites
 1.1 VPS with one of the target OS versions, SSH access as root or a sudo user.
@@ -52,7 +52,7 @@ sudo apt install -y unattended-upgrades && sudo dpkg-reconfigure -f noninteracti
 3.1 Node.js 24 LTS (NodeSource) and build tools (for `better-sqlite3` if no prebuilt binary matches):
 ```sh
 sudo apt install -y curl ca-certificates gnupg git build-essential python3
-curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo bash -
 sudo apt install -y nodejs
 ```
 - Check: `node -v` → `v24.x`, `npm -v` → `11.x` or newer.
@@ -89,7 +89,7 @@ sudo cat /var/lib/ki-display/.ssh/id_ed25519.pub
 sudo -u kidisplay env GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=accept-new" \
   git clone --branch <BRANCH> git@github.com:hilderonny/ki-display.git /opt/ki-display
 ```
-- `<BRANCH>`: `main` once merged; until then the development branch named by Claude.
+- `<BRANCH>`: `main`.
 - Check: `sudo -u kidisplay git -C /opt/ki-display log -1 --oneline` shows the expected commit.
 
 4.4 Build and test:
@@ -149,9 +149,8 @@ Claude checks: OS/versions, services enabled+active, port 8787 bound to 127.0.0.
 ```sh
 sudo ki-display-admin verifier add
 ```
-Then one of (see decision 0016):
+Chosen: option A (decision 0016).
 - **A (on VPS):** `cd /opt/ki-display/relay && sudo -u kidisplay env VERIFY_BASE_URL=https://<DOMAIN> VERIFY_TOKEN=<VERIFIER_TOKEN> npm run -s verify:deployment` → user sends output.
-- **B (from Claude's session):** user stores the verifier token as a network secret of the cloud environment for a dedicated verification host; requires a second DNS name and Caddy site – only if chosen.
 - Expected: `14 of 14 checks without failure`.
 
 7.5 Optionally remove the verifier afterwards: `sudo ki-display-admin verifier remove` (re-create for the next verification).

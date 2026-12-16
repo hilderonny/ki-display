@@ -6,7 +6,8 @@ Updated after every user report.
 ### Relay (VPS)
 | Item | State |
 |---|---|
-| Setup | not started |
+| OS | Ubuntu 26.04 |
+| Setup | in progress: repo cloned (`main`, after PR #1); further steps to be reported |
 | Version / commit | – |
 | Deviations from guide | – |
 
