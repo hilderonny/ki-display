@@ -296,7 +296,7 @@ export async function runDeploymentChecks(opts: VerifyOptions): Promise<CheckRes
 export function formatResults(results: CheckResult[]): string {
   const icon: Record<CheckStatus, string> = { pass: "PASS", fail: "FAIL", skip: "SKIP" };
   const lines = results.map((r) => `${icon[r.status]}  ${r.name}${r.detail ? ` – ${r.detail}` : ""}`);
-  const failed = results.filter((r) => r.status === "fail").length;
-  lines.push("", `${results.length - failed} of ${results.length} checks without failure, ${failed} failed.`);
+  const count = (s: CheckStatus) => results.filter((r) => r.status === s).length;
+  lines.push("", `${count("pass")} passed, ${count("skip")} skipped, ${count("fail")} failed (of ${results.length}).`);
   return lines.join("\n");
 }
