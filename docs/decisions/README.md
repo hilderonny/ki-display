@@ -23,3 +23,4 @@ Superseded decisions are kept (`Status: superseded by NNNN`).
 | [0016](0016-deployment-verification.md) | Remote deployment verification by Claude | accepted |
 | [0017](0017-relay-design-step1.md) | Relay design details (step 1) | accepted |
 | [0018](0018-display-client.md) | Display client: served by relay, plain JS, any browser device | accepted |
+| [0019](0019-display-pairing-via-claude.md) | Display pairing via Claude (pairing code, `add_display`/`remove_display`) | accepted, planned |
