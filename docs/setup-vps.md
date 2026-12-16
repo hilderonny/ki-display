@@ -150,7 +150,7 @@ sed 's/<DOMAIN>/<DOMAIN>/' /opt/ki-display/relay/deploy/Caddyfile.example | sudo
 sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 ```
 (Replace the second `<DOMAIN>` in the `sed` command with the real domain.)
-- Check: `curl -sI https://<DOMAIN>/health` → `HTTP/2 200` with `strict-transport-security`.
+- Check (on the VPS; curl on Windows defaults to HTTP/1.1, which is fine too): `curl -sI https://<DOMAIN>/health` → `HTTP/2 200` with `strict-transport-security`.
 - On error: `journalctl -u caddy -n 50 --no-pager` (certificate issuance needs port 443 reachable from the internet and DNS correct).
 
 ## 7. Verification
