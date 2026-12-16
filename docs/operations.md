@@ -22,6 +22,8 @@ Host check 2026-12-16 notes:
 - unattended-upgrades unit is enabled (Ubuntu default) although the user did not enable it explicitly.
 
 ### Displays
+
+- 2026-12-16: display `test-pc` (Windows PC, browser, LAN) created via CLI; connect + reconnect after disabling the network adapter ok. Unplugging the cable did not show the badge (OS keeps TCP silently) → client now reacts to the browser `offline` event and abandons dead sockets immediately (fix pending deployment).
 | Name | Profile | Setup | Notes |
 |---|---|---|---|
 | – | – | – | – |
