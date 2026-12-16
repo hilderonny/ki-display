@@ -19,3 +19,4 @@ Superseded decisions are kept (`Status: superseded by NNNN`).
 | [0012](0012-cec-service-and-watchdog.md) | HDMI-CEC service and systemd watchdog | accepted |
 | [0013](0013-outbound-only.md) | Displays use outbound connections only | accepted |
 | [0014](0014-documentation-language.md) | Documentation language | accepted |
+| [0015](0015-relay-tech-stack.md) | Relay tech stack: TypeScript/Node, MCP SDK, Fastify, better-sqlite3, Caddy | accepted |
