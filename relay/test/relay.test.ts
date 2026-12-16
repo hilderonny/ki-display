@@ -192,7 +192,8 @@ describe("store", () => {
 });
 
 describe("deployment checks against local relay", () => {
-  it("all checks pass", async () => {
+  it("all checks pass, also on a repeated run with restored content", async () => {
+    await runDeploymentChecks({ baseUrl: relay.baseUrl, token: relay.verifierToken, timeoutMs: 3000 });
     const results = await runDeploymentChecks({ baseUrl: relay.baseUrl, token: relay.verifierToken, timeoutMs: 3000 });
     const failed = results.filter((r) => r.status === "fail");
     expect(failed).toEqual([]);

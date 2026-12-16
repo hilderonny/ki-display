@@ -150,7 +150,7 @@ sed 's/<DOMAIN>/<DOMAIN>/' /opt/ki-display/relay/deploy/Caddyfile.example | sudo
 sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 ```
 (Replace the second `<DOMAIN>` in the `sed` command with the real domain.)
-- Check: `curl -sI https://<DOMAIN>/health` → `HTTP/2 200` with `strict-transport-security`.
+- Check (on the VPS; curl on Windows defaults to HTTP/1.1, which is fine too): `curl -sI https://<DOMAIN>/health` → `HTTP/2 200` with `strict-transport-security`.
 - On error: `journalctl -u caddy -n 50 --no-pager` (certificate issuance needs port 443 reachable from the internet and DNS correct).
 
 ## 7. Verification
@@ -160,7 +160,7 @@ sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 ```sh
 sudo sh /opt/ki-display/relay/deploy/check-host.sh <DOMAIN>
 ```
-Claude checks: OS/versions, services enabled+active, port 8787 bound to 127.0.0.1 only, firewall, SSH hardening, certificate issuer/expiry. Port 80 is deliberately not checked (may be used by other applications later).
+Claude checks only relay-relevant items: versions, commit, services enabled+active, port 8787 bound to 127.0.0.1 only, local health, certificate issuer/expiry, config, file permissions. General host settings (SSH, firewall, other ports, updates) are deliberately not checked (decision 0016).
 
 7.3 Remote checks by Claude (no credentials): user tells Claude `<DOMAIN>`; Claude runs `VERIFY_BASE_URL=https://<DOMAIN> npm run verify:deployment`. Authenticated checks are skipped.
 
@@ -170,7 +170,7 @@ sudo ki-display-admin verifier add
 ```
 Chosen: option A (decision 0016).
 - **A (on VPS):** `cd /opt/ki-display/relay && sudo -u kidisplay env VERIFY_BASE_URL=https://<DOMAIN> VERIFY_TOKEN=<VERIFIER_TOKEN> npm run -s verify:deployment` → user sends output.
-- Expected: `14 of 14 checks without failure`.
+- Expected: `14 passed, 0 skipped, 0 failed (of 14).`
 
 7.5 Optionally remove the verifier afterwards: `sudo ki-display-admin verifier remove` (re-create for the next verification).
 

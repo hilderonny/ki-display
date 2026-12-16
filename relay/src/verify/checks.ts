@@ -237,12 +237,15 @@ export async function runDeploymentChecks(opts: VerifyOptions): Promise<CheckRes
       "show_html round trip",
       async () => {
         const html = `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Prüfung</title></head><body><h1>Prüfung ${marker}</h1></body></html>`;
-        const before = probe!.messages.length;
         const res = await client!.callTool({ name: "show_html", arguments: { display: PROBE_DISPLAY_NAME, html, title: "Prüfung" } });
         const result = JSON.parse((res.content as { text: string }[])[0].text);
         assert(result.status === "shown", `status ${result.status} ${result.detail ?? ""}`);
-        const show = await probe!.waitForMessage("show", timeout, before);
-        assert(show.contentId === result.contentId, "content id mismatch");
+        // Match by content id: the probe may also receive the restored content of a previous run.
+        const show = await probe!.waitFor(
+          () => probe!.messages.find((m): m is Extract<ServerMessage, { type: "show" }> => m.type === "show" && m.contentId === result.contentId),
+          timeout,
+          "show message for new content",
+        );
         contentUrl = show.url;
       },
       probe ? undefined : "probe not connected",
@@ -296,7 +299,7 @@ export async function runDeploymentChecks(opts: VerifyOptions): Promise<CheckRes
 export function formatResults(results: CheckResult[]): string {
   const icon: Record<CheckStatus, string> = { pass: "PASS", fail: "FAIL", skip: "SKIP" };
   const lines = results.map((r) => `${icon[r.status]}  ${r.name}${r.detail ? ` – ${r.detail}` : ""}`);
-  const failed = results.filter((r) => r.status === "fail").length;
-  lines.push("", `${results.length - failed} of ${results.length} checks without failure, ${failed} failed.`);
+  const count = (s: CheckStatus) => results.filter((r) => r.status === s).length;
+  lines.push("", `${count("pass")} passed, ${count("skip")} skipped, ${count("fail")} failed (of ${results.length}).`);
   return lines.join("\n");
 }
