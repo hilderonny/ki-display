@@ -10,6 +10,8 @@ Target OS: Ubuntu 26.04 (user's VPS; Debian 12/13 and Ubuntu 24.04 should work a
 
 ## 1. Prerequisites
 1.1 VPS with one of the target OS versions, SSH access as root or a sudo user.
+1.1b Ports reachable from the internet: 443 (tcp, udp for HTTP/3) and `<SSH_PORT>`. Port 80 is not required (closed on the user's VPS; Caddy uses the TLS-ALPN challenge on 443, no HTTP redirect).
+
 1.2 DNS: A (and AAAA if the VPS has IPv6) record `<DOMAIN>` → VPS address.
 - Check (on VPS): `getent ahosts <DOMAIN>` → shows the VPS address(es).
 
@@ -54,10 +56,10 @@ sudo sshd -t && sudo systemctl restart ssh
 2.5 Firewall *(optional if the hoster's firewall already allows only 80, 443 and `<SSH_PORT>`; the relay binds to 127.0.0.1 anyway – `check-host.sh` shows the listening ports)* (**use `<SSH_PORT>`, otherwise SSH is locked out**):
 ```sh
 sudo apt install -y ufw
-sudo ufw allow <SSH_PORT>/tcp && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw allow 443/udp
+sudo ufw allow <SSH_PORT>/tcp && sudo ufw allow 443/tcp && sudo ufw allow 443/udp
 sudo ufw enable
 ```
-- Check: `sudo ufw status` → `<SSH_PORT>`/tcp, 80/tcp, 443/tcp, 443/udp ALLOW; new terminal login still works.
+- Check: `sudo ufw status` → `<SSH_PORT>`/tcp, 443/tcp, 443/udp ALLOW; new terminal login still works.
 
 2.6 Automatic security updates:
 ```sh
@@ -148,8 +150,8 @@ sed 's/<DOMAIN>/<DOMAIN>/' /opt/ki-display/relay/deploy/Caddyfile.example | sudo
 sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 ```
 (Replace the second `<DOMAIN>` in the `sed` command with the real domain.)
-- Check: `curl -sI https://<DOMAIN>/health` → `HTTP/2 200` with `strict-transport-security`; `curl -sI http://<DOMAIN>/health` → `308` redirect to https.
-- On error: `journalctl -u caddy -n 50 --no-pager` (certificate issuance needs port 80/443 reachable and DNS correct).
+- Check: `curl -sI https://<DOMAIN>/health` → `HTTP/2 200` with `strict-transport-security`; `curl -sI -m 5 http://<DOMAIN>/health` → connection fails (port 80 closed).
+- On error: `journalctl -u caddy -n 50 --no-pager` (certificate issuance needs port 443 reachable from the internet and DNS correct).
 
 ## 7. Verification
 7.1 Reboot test: `sudo reboot`; after login: `systemctl is-active ki-display-relay caddy` → `active` twice.
@@ -158,7 +160,7 @@ sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 ```sh
 sudo sh /opt/ki-display/relay/deploy/check-host.sh <DOMAIN>
 ```
-Claude checks: OS/versions, services enabled+active, port 8787 bound to 127.0.0.1 only, firewall, SSH hardening, certificate issuer/expiry, HTTP→HTTPS redirect.
+Claude checks: OS/versions, services enabled+active, port 8787 bound to 127.0.0.1 only, firewall, SSH hardening, certificate issuer/expiry, port 80 closed.
 
 7.3 Remote checks by Claude (no credentials): user tells Claude `<DOMAIN>`; Claude runs `VERIFY_BASE_URL=https://<DOMAIN> npm run verify:deployment`. Authenticated checks are skipped.
 
