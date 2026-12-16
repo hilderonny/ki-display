@@ -1,0 +1,10 @@
+# Replace <DOMAIN> and copy to /etc/caddy/Caddyfile
+<DOMAIN> {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	# WebSocket upgrades are proxied automatically.
+	reverse_proxy 127.0.0.1:8787
+}

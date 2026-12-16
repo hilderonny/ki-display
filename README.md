@@ -12,4 +12,4 @@ Erster Anwendungsfall: Co-Programmierung mit öffentlichen Repos. Persönliche D
 Die Projektdokumentation unter [`docs/`](docs/) ist auf Englisch und dient vor allem Claude zur Selbstorganisation:
 [Konzept](docs/concept.md) · [Roadmap](docs/roadmap.md) · [Entscheidungen](docs/decisions/) · [VPS-Einrichtung](docs/setup-vps.md) · [Pi-Einrichtung](docs/setup-pi.md) · [Betrieb](docs/operations.md)
 
-Status: Konzeptphase, noch kein Code.
+Status: Relay mit MCP-Server implementiert und getestet (Roadmap-Schritt 1); Einrichtung des VPS steht als Nächstes an.

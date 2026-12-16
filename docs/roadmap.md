@@ -5,7 +5,7 @@ Order is binding; a step is done when its acceptance criterion is met and confir
 | # | Step | Acceptance criterion | Status |
 |---|---|---|---|
 | 0 | Documentation scaffold | CLAUDE.md, concept, decisions, setup/operations outlines, roadmap, README in repo | done |
-| 1 | Relay + MCP server | Runs locally (in repo/container); automated tests show: tools `show_html`, `show_url`, `list_displays`, `power` work against a simulated display client incl. ack, token check (wrong token → rejected), serving with CSP header, latest state after reconnect; deployment test suite (decision 0016) passes against the local relay | open |
+| 1 | Relay + MCP server | Runs locally (in repo/container); automated tests show: tools `show_html`, `show_url`, `list_displays`, `power` work against a simulated display client incl. ack, token check (wrong token → rejected), serving with CSP header, latest state after reconnect; deployment test suite (decision 0016) passes against the local relay | implemented 2026-12-16 (16 tests, 14/14 checks pass) – awaiting user confirmation |
 | 2 | VPS setup | Relay runs on VPS as a service, reachable via HTTPS with valid certificate; VPS reboot → relay runs again; `setup-vps.md` fully executed; Claude's deployment verification against production passes; actual state in `operations.md` | open |
 | 3 | Display client | Client page connects to relay, shows content in sandboxed iframe, acks `shown`/`error`, reconnects automatically after connection loss (tested in desktop browser) | open |
 | 4 | Pi setup | Pi boots unattended into kiosk with client page; CEC switches screen on/off; watchdog restarts crashed kiosk; no open ports; `setup-pi.md` fully executed; Claude's verification shows the display online and acking | open |

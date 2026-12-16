@@ -54,12 +54,22 @@ Claude generates **complete HTML** (resources inline or via CDN), designed for t
 
 UI text on the display is German.
 
+### 2.4 Relay endpoints (implemented, step 1)
+| Endpoint | Purpose | Auth |
+|---|---|---|
+| `GET /health` | liveness + version | none |
+| `POST /mcp` | MCP (stateless Streamable HTTP) | caller or verifier token |
+| `GET /ws` | display WebSocket | display/verifier token via header or `hello` |
+| `GET /c/<id>` | stored HTML with content CSP | none (unguessable ID) |
+
+Details: decision 0017; protocol types: `relay/src/protocol.ts`.
+
 ## 3. Data flow (example `show_html`)
 1. Claude calls `show_html(display="kueche", html=…)` with the caller token.
 2. Relay checks token, stores HTML under a new ID, marks it as latest state of "kueche".
-3. Relay sends `{type: "show", id, url}` via WebSocket to the display.
+3. Relay sends `{type: "show", requestId, contentId, url, title?}` via WebSocket to the display.
 4. Client loads `url` into the sandboxed iframe.
-5. Client replies `{type: "ack", id, status: "shown"|"error", detail?}`.
+5. Client replies `{type: "ack", requestId, ok, detail?}`.
 6. Relay returns the result to Claude as the tool result (timeout or display offline → corresponding message).
 
 `power` works the same way: relay → WebSocket → client → CEC service → ack.

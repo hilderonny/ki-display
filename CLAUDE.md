@@ -23,7 +23,11 @@ docs/
   setup-pi.md             step-by-step Pi setup (user executes)
   operations.md           actual state, updates, monitoring, troubleshooting
   decisions/              one file per decision (NNNN-short-title.md)
-relay/                    (planned) relay + MCP server source
+relay/                    relay + MCP server (TypeScript)
+  src/                    server.ts (routes), mcp.ts (tools), hub.ts (WebSocket), service.ts, store.ts (SQLite),
+                          protocol.ts (display protocol types), cli.ts (admin CLI), verify/ (deployment checks)
+  test/                   vitest integration tests (simulated displays)
+  deploy/                 systemd unit, Caddyfile, admin wrapper, update.sh, check-host.sh
 display-client/           (planned) client page running in Chromium on the Pi
 pi/                       (planned) Pi system files: CEC service, systemd units, kiosk config
 ```
@@ -47,6 +51,16 @@ Update this section when directories are added.
 5. **No secrets in the repo.** No tokens, passwords, IP addresses, hostnames of private infrastructure, or personal data. Use placeholders (`<VPS_HOST>`, `<CALLER_TOKEN>`, `<DISPLAY_TOKEN_KUECHE>`) and `.env.example`. Real values live only in `.env` files on the machines (gitignored).
 6. **Keep the roadmap current.** Mark milestones done only when their acceptance criterion is met and confirmed.
 7. Keep explanations short and precise.
+
+## Relay development
+```
+cd relay && npm ci
+npm test                 # integration tests incl. deployment checks against a local relay
+npm run typecheck
+npm run build && npm start
+VERIFY_BASE_URL=https://<DOMAIN> npm run verify:deployment   # production checks (decision 0016)
+```
+Admin CLI and its output are German (UI text); MCP tool descriptions are English (read by Claude).
 
 ## Git
 Develop on the branch given by the session; commit with clear messages; no PRs unless asked.

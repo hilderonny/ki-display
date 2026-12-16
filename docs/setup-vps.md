@@ -1,40 +1,164 @@
 # VPS setup
 
-> Step-by-step guide executed by the user. The user reports result or error (step number + output) after each section.
-> Placeholders: `<VPS_HOST>`, `<DOMAIN>`, `<ADMIN_USER>`. Never put real values in the repo.
-> When handing steps to the user, Claude presents them in German.
+> Step-by-step guide executed by the user. Claude hands steps over in German.
+> The user reports after each section: step number + output (or "ok").
+> Placeholders: `<DOMAIN>` (e.g. `display.example.org`), `<ADMIN_USER>`, `<BRANCH>`. Never put real values in the repo.
 
-Status: outline – detailed steps follow after roadmap step 1. Stack: see decision 0015.
+Status: ready for first run (relay v0.1.0, roadmap step 2). Not yet executed – see `operations.md`.
+
+Target OS: Debian 12/13 or Ubuntu 24.04 (amd64/arm64). Commands run as `<ADMIN_USER>` with sudo unless noted.
 
 ## 1. Prerequisites
-- VPS with Linux (distribution/version: open)
-- Domain/subdomain (required) with A/AAAA record pointing to the VPS
-- SSH access
+1.1 VPS with one of the target OS versions, SSH access as root or a sudo user.
+1.2 DNS: A (and AAAA if the VPS has IPv6) record `<DOMAIN>` → VPS address.
+- Check (on VPS): `getent ahosts <DOMAIN>` → shows the VPS address(es).
 
 ## 2. Basic hardening
-- System update
-- Admin user, SSH key, password login disabled
-- Firewall (22, 80, 443 only)
-- Automatic security updates
+2.1 Update system:
+```sh
+sudo apt update && sudo apt full-upgrade -y
+```
+2.2 Admin user (skip if a sudo user with SSH key exists). As root:
+```sh
+adduser <ADMIN_USER> && usermod -aG sudo <ADMIN_USER>
+mkdir -p /home/<ADMIN_USER>/.ssh && cp ~/.ssh/authorized_keys /home/<ADMIN_USER>/.ssh/
+chown -R <ADMIN_USER>:<ADMIN_USER> /home/<ADMIN_USER>/.ssh && chmod 700 /home/<ADMIN_USER>/.ssh
+```
+- Check: new terminal: `ssh <ADMIN_USER>@<DOMAIN>` works with key, `sudo true` works.
 
-## 3. Install runtime
-- Node.js LTS (24.x)
-- Caddy
+2.3 Disable password and root login. **Keep the current SSH session open until the check succeeds.**
+```sh
+printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no\n' | sudo tee /etc/ssh/sshd_config.d/10-hardening.conf
+sudo sshd -t && sudo systemctl reload ssh
+```
+- Expected: no output from `sshd -t`.
+- Check: new terminal login as `<ADMIN_USER>` still works.
 
-## 4. Install relay
-- Fetch code from repo
-- Create `.env` from `.env.example`, generate tokens
-- Create data directory
+2.4 Firewall:
+```sh
+sudo apt install -y ufw
+sudo ufw allow OpenSSH && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw allow 443/udp
+sudo ufw enable
+```
+- Check: `sudo ufw status` → OpenSSH, 80/tcp, 443/tcp, 443/udp ALLOW.
 
-## 5. Relay as service
-- systemd unit, autostart, logs
+2.5 Automatic security updates:
+```sh
+sudo apt install -y unattended-upgrades && sudo dpkg-reconfigure -f noninteractive unattended-upgrades
+```
+- Check: `systemctl is-enabled unattended-upgrades` → `enabled`.
 
-## 6. Reverse proxy and TLS
-- Caddyfile: `<DOMAIN>` → relay port; certificate is obtained automatically; WebSocket passthrough is default
+## 3. Runtime and tools
+3.1 Node.js 24 LTS (NodeSource) and build tools (for `better-sqlite3` if no prebuilt binary matches):
+```sh
+sudo apt install -y curl ca-certificates gnupg git build-essential python3
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+sudo apt install -y nodejs
+```
+- Check: `node -v` → `v24.x`, `npm -v` → `11.x` or newer.
+
+3.2 Caddy (official repository):
+```sh
+sudo apt install -y debian-keyring debian-archive-keyring apt-transport-https
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | sudo tee /etc/apt/sources.list.d/caddy-stable.list
+sudo chmod o+r /usr/share/keyrings/caddy-stable-archive-keyring.gpg /etc/apt/sources.list.d/caddy-stable.list
+sudo apt update && sudo apt install -y caddy
+```
+- Check: `caddy version` → `v2.x`; `systemctl is-active caddy` → `active`.
+
+## 4. System user, directories, code
+4.1 User and directories:
+```sh
+sudo useradd --system --home-dir /var/lib/ki-display --create-home --shell /usr/sbin/nologin kidisplay
+sudo chmod 750 /var/lib/ki-display
+sudo install -d -o kidisplay -g kidisplay -m 755 /opt/ki-display
+sudo install -d -o root -g kidisplay -m 750 /etc/ki-display
+```
+- Check: `id kidisplay`; `ls -ld /opt/ki-display /var/lib/ki-display /etc/ki-display`.
+
+4.2 Deploy key (the repo is private; read-only access for the VPS):
+```sh
+sudo -u kidisplay ssh-keygen -t ed25519 -N "" -C ki-display-vps -f /var/lib/ki-display/.ssh/id_ed25519
+sudo cat /var/lib/ki-display/.ssh/id_ed25519.pub
+```
+- Then on GitHub: repo `ki-display` → Settings → Deploy keys → Add deploy key, paste the public key, **do not** allow write access.
+
+4.3 Clone (GitHub host key is accepted on first use):
+```sh
+sudo -u kidisplay env GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=accept-new" \
+  git clone --branch <BRANCH> git@github.com:hilderonny/ki-display.git /opt/ki-display
+```
+- `<BRANCH>`: `main` once merged; until then the development branch named by Claude.
+- Check: `sudo -u kidisplay git -C /opt/ki-display log -1 --oneline` shows the expected commit.
+
+4.4 Build and test:
+```sh
+cd /opt/ki-display/relay
+sudo -u kidisplay npm ci
+sudo -u kidisplay npm run build
+sudo -u kidisplay npm test
+```
+- Expected: build without errors; tests `16 passed` (number may grow).
+
+## 5. Configuration and service
+5.1 Configuration:
+```sh
+sudo install -m 640 -o root -g kidisplay /opt/ki-display/relay/.env.example /etc/ki-display/relay.env
+sudo nano /etc/ki-display/relay.env
+```
+Set: `PUBLIC_BASE_URL=https://<DOMAIN>`, `DB_PATH=/var/lib/ki-display/relay.db`; keep `HOST=127.0.0.1`, `PORT=8787`.
+
+5.2 systemd service:
+```sh
+sudo cp /opt/ki-display/relay/deploy/ki-display-relay.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now ki-display-relay
+```
+- Check: `systemctl is-active ki-display-relay` → `active`; `curl -s http://127.0.0.1:8787/health` → `{"status":"ok","version":"0.1.0"}`.
+- On error: `journalctl -u ki-display-relay -n 50 --no-pager`.
+
+5.3 Admin command:
+```sh
+sudo install -m 755 /opt/ki-display/relay/deploy/ki-display-admin /usr/local/bin/
+sudo ki-display-admin display list
+```
+- Expected: `Keine Displays.`
+
+## 6. Reverse proxy and TLS (Caddy)
+6.1 Caddyfile:
+```sh
+sed 's/<DOMAIN>/<DOMAIN>/' /opt/ki-display/relay/deploy/Caddyfile.example | sudo tee /etc/caddy/Caddyfile
+sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+```
+(Replace the second `<DOMAIN>` in the `sed` command with the real domain.)
+- Check: `curl -sI https://<DOMAIN>/health` → `HTTP/2 200` with `strict-transport-security`; `curl -sI http://<DOMAIN>/health` → `308` redirect to https.
+- On error: `journalctl -u caddy -n 50 --no-pager` (certificate issuance needs port 80/443 reachable and DNS correct).
 
 ## 7. Verification
-- User: quick checks (HTTPS request, health check, reboot test)
-- Claude: deployment test suite against `https://<DOMAIN>` (decision 0016); user provides credentials via environment secrets or runs the suite on the VPS
+7.1 Reboot test: `sudo reboot`; after login: `systemctl is-active ki-display-relay caddy` → `active` twice.
+
+7.2 Host state (user runs, sends full output to Claude):
+```sh
+sudo sh /opt/ki-display/relay/deploy/check-host.sh <DOMAIN>
+```
+Claude checks: OS/versions, services enabled+active, port 8787 bound to 127.0.0.1 only, firewall, SSH hardening, certificate issuer/expiry, HTTP→HTTPS redirect.
+
+7.3 Remote checks by Claude (no credentials): user tells Claude `<DOMAIN>`; Claude runs `VERIFY_BASE_URL=https://<DOMAIN> npm run verify:deployment`. Authenticated checks are skipped.
+
+7.4 End-to-end checks (verifier token, probe display `_verify`):
+```sh
+sudo ki-display-admin verifier add
+```
+Then one of (see decision 0016):
+- **A (on VPS):** `cd /opt/ki-display/relay && sudo -u kidisplay env VERIFY_BASE_URL=https://<DOMAIN> VERIFY_TOKEN=<VERIFIER_TOKEN> npm run -s verify:deployment` → user sends output.
+- **B (from Claude's session):** user stores the verifier token as a network secret of the cloud environment for a dedicated verification host; requires a second DNS name and Caddy site – only if chosen.
+- Expected: `14 of 14 checks without failure`.
+
+7.5 Optionally remove the verifier afterwards: `sudo ki-display-admin verifier remove` (re-create for the next verification).
 
 ## 8. Updating
-- Deploy new version, restart service
+```sh
+sudo sh /opt/ki-display/relay/deploy/update.sh
+```
+- Expected: service `active`, health JSON with the new version, commit hash.
+- Then repeat 7.2–7.4 as requested by Claude.

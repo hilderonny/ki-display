@@ -18,25 +18,28 @@ Updated after every user report.
 ### Verification runs
 | Date | Commit | Target | Result |
 |---|---|---|---|
-| – | – | – | – |
+| 2026-12-16 | step 1 | local relay (container) | 14/14 pass |
 
 ## 2. Managing displays
-- Add / remove display
-- Change profile
-- Renew / revoke token
+All via `sudo ki-display-admin` on the VPS (German help: `sudo ki-display-admin --help`):
+- Add: `display add <name> --label <Text> --width <px> --height <px> --distance <m> --input none|touch|remote` → prints display token once
+- Change profile: `display update <name> [...]`
+- Rotate token: `display token <name>`; remove: `display remove <name>`
+- Callers: `caller add|list|remove`; verifier: `verifier add|remove`
 
 ## 3. Updates
-- Update relay
+- Update relay: `sudo sh /opt/ki-display/relay/deploy/update.sh`
 - Update display client
 - OS updates (VPS, Pis)
 
 ## 4. Monitoring
-- Logs (relay, kiosk, CEC service)
+- Logs: `journalctl -u ki-display-relay`, `journalctl -u caddy` (kiosk, CEC service: later)
 - Display online status
 - Certificate expiry
 
 ## 5. Backup
-- What is backed up (content store, configuration without secrets)
+- `/var/lib/ki-display/relay.db` (displays, token hashes, history) – use `sqlite3 relay.db ".backup out.db"` while running
+- `/etc/ki-display/relay.env`, `/etc/caddy/Caddyfile`
 
 ## 6. Troubleshooting
 - Display shows nothing / does not connect
