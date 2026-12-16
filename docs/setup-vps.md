@@ -160,7 +160,7 @@ sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 ```sh
 sudo sh /opt/ki-display/relay/deploy/check-host.sh <DOMAIN>
 ```
-Claude checks: OS/versions, services enabled+active, port 8787 bound to 127.0.0.1 only, firewall, SSH hardening, certificate issuer/expiry. Port 80 is deliberately not checked (may be used by other applications later).
+Claude checks only relay-relevant items: versions, commit, services enabled+active, port 8787 bound to 127.0.0.1 only, local health, certificate issuer/expiry, config, file permissions. General host settings (SSH, firewall, other ports, updates) are deliberately not checked (decision 0016).
 
 7.3 Remote checks by Claude (no credentials): user tells Claude `<DOMAIN>`; Claude runs `VERIFY_BASE_URL=https://<DOMAIN> npm run verify:deployment`. Authenticated checks are skipped.
 

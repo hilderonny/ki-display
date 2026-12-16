@@ -18,7 +18,7 @@ Host check 2026-12-16 notes:
 - Relay bound to 127.0.0.1:8787 only; Caddy admin API on loopback :2019; certificate Let's Encrypt (YE2), valid until 2027-03-16, auto-renewed by Caddy.
 - ufw is **active** with pre-existing rules (SSH port, 443/tcp, other apps); 443/udp (HTTP/3) not allowed – fine, HTTP/2 is used.
 - Other applications listen on further ports (not related to KI-Display).
-- SSH global config: `permitrootlogin yes`, `passwordauthentication yes` – conflicts with the user's statement that root login is disabled; clarification requested. Admin user key-only via Match block (2.4b).
+- SSH: root had a password and root login was allowed → user set `PermitRootLogin no` (2026-12-16). Password login stays enabled for other users; admin user key-only via Match block (2.4b). Not verified by scripts (scope rule, decision 0016).
 - unattended-upgrades unit is enabled (Ubuntu default) although the user did not enable it explicitly.
 
 ### Displays
