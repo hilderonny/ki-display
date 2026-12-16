@@ -91,7 +91,6 @@ Details: decision 0017; protocol types: `relay/src/protocol.ts`.
 - Exact CSP (allow CDNs vs. inline only).
 - Screen power on the Pi: how the browser client and the local CEC helper connect (step 4).
 - Protection of content URLs (ID only vs. signed).
-- Connector auth (static token vs. OAuth, depending on claude.ai requirements).
 
 ## 5. Stages
 1. **Base (current):** show HTML/URLs, screen on/off, public content.

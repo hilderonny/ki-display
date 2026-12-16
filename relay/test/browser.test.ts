@@ -76,6 +76,19 @@ describe.skipIf(!playwright)("display client in Chromium", () => {
     await page.close();
   });
 
+  it("shows the disconnect badge immediately when the browser goes offline", async () => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto(`${relay.baseUrl}/display/?slot=netz#token=${relay.displayToken}`);
+    await expect.poll(() => page.textContent("#state")).toBe("Verbunden – bereit");
+    await context.setOffline(true);
+    await expect.poll(() => page.isVisible("#badge"), { timeout: 2000 }).toBe(true);
+    await context.setOffline(false);
+    await expect.poll(() => page.textContent("#state"), { timeout: 10000 }).toBe("Verbunden – bereit");
+    expect(await page.isVisible("#badge")).toBe(false);
+    await context.close();
+  });
+
   it("shows the setup screen without token and an error for an invalid token", async () => {
     const page = await browser.newPage();
     await page.goto(`${relay.baseUrl}/display/?slot=leer`);

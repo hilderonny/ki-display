@@ -22,6 +22,7 @@ docs/
   setup-vps.md            step-by-step VPS setup (user executes)
   setup-pi.md             step-by-step Pi setup (user executes)
   setup-display.md        add a display on any browser device (user executes)
+  setup-connector.md      add the relay as claude.ai connector (user executes)
   operations.md           actual state, updates, monitoring, troubleshooting
   decisions/              one file per decision (NNNN-short-title.md)
 relay/                    relay + MCP server (TypeScript)

@@ -1,0 +1,20 @@
+# Connector setup (claude.ai)
+
+> Executed by the user; Claude hands steps over in German. Decision 0020.
+
+## 1. Caller token on the VPS
+```sh
+sudo ki-display-admin caller add claude
+```
+- Prints token and the connector settings (URL, header, value).
+
+## 2. Add the connector in claude.ai
+- Settings → Connectors → "Add custom connector".
+- Name: `KI-Display`; URL: `https://<DOMAIN>/mcp`.
+- Authentication: "API key" / request header: header `Authorization`, value `Bearer kdc_…` (scheme must be typed, Claude sends the value verbatim).
+- Changing auth later: remove and re-add the connector.
+
+## 3. Check
+- New chat in claude.ai: the connector shows tools `list_displays`, `show_html`, `show_url`, `power`; asking "Welche Displays gibt es?" calls `list_displays`.
+- New Claude Code web session: check whether the connector tools are available (open question in 0020 context).
+- Relay side: `sudo ki-display-admin caller list` shows `zuletzt benutzt` updated.

@@ -38,6 +38,8 @@ export class Connection {
     this.stopped = false;
     setInterval(() => this.checkLiveness(), 5000);
     addEventListener("online", () => this.reconnectNow());
+    // Cable unplugged / Wi-Fi lost: the OS keeps the TCP connection open silently, so react to the browser's offline event.
+    addEventListener("offline", () => this.abandon());
   }
 
   start() {
@@ -107,8 +109,30 @@ export class Connection {
    * @param {number} code
    */
   handleClose(socket, code) {
-    if (this.socket !== socket) return;
+    if (this.socket !== socket) return; // already abandoned
     this.socket = null;
+    this.scheduleReconnect(code);
+  }
+
+  /**
+   * Gives up the current socket immediately without waiting for its close event
+   * (a dead TCP connection may take minutes to report closure).
+   */
+  abandon() {
+    const socket = this.socket;
+    if (!socket) return;
+    this.socket = null;
+    try {
+      socket.close();
+    } catch {
+      // ignore
+    }
+    this.scheduleReconnect(1006);
+  }
+
+  /** @param {number} code */
+  scheduleReconnect(code) {
+    clearTimeout(this.retryTimer);
     if (code === 4000) {
       // Another window/device took over this display; fighting back would loop.
       this.stopped = true;
@@ -131,7 +155,7 @@ export class Connection {
   checkLiveness() {
     if (this.socket && Date.now() - this.lastSeen > this.silenceLimitMs) {
       // Dead connection (e.g. network change without close event): force reconnect.
-      this.socket.close();
+      this.abandon();
     }
   }
 
