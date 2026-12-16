@@ -33,7 +33,8 @@ Status: outline – detailed steps follow after roadmap step 1. Stack: see decis
 - Caddyfile: `<DOMAIN>` → relay port; certificate is obtained automatically; WebSocket passthrough is default
 
 ## 7. Verification
-- HTTPS request, health check, WebSocket test, reboot test
+- User: quick checks (HTTPS request, health check, reboot test)
+- Claude: deployment test suite against `https://<DOMAIN>` (decision 0016); user provides credentials via environment secrets or runs the suite on the VPS
 
 ## 8. Updating
 - Deploy new version, restart service

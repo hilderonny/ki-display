@@ -42,6 +42,8 @@ Update this section when directories are added.
    - Claude writes numbered step-by-step guides (`docs/setup-*.md`), each step with the command, expected result and a check.
    - The user reports results/errors (step number + output).
    - Claude fixes the guide and records the actual state in `docs/operations.md` (what is installed, which versions, which steps were done, known deviations).
+   - After setup, Claude verifies the production endpoints itself with the deployment test suite (decision 0016) and records the result. A setup milestone is accepted only when this verification passes.
+   - Every development step must ship the guide updates and deployment checks needed to roll it out.
 5. **No secrets in the repo.** No tokens, passwords, IP addresses, hostnames of private infrastructure, or personal data. Use placeholders (`<VPS_HOST>`, `<CALLER_TOKEN>`, `<DISPLAY_TOKEN_KUECHE>`) and `.env.example`. Real values live only in `.env` files on the machines (gitignored).
 6. **Keep the roadmap current.** Mark milestones done only when their acceptance criterion is met and confirmed.
 7. Keep explanations short and precise.

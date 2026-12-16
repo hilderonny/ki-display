@@ -20,3 +20,4 @@ Superseded decisions are kept (`Status: superseded by NNNN`).
 | [0013](0013-outbound-only.md) | Displays use outbound connections only | accepted |
 | [0014](0014-documentation-language.md) | Documentation language | accepted |
 | [0015](0015-relay-tech-stack.md) | Relay tech stack: TypeScript/Node, MCP SDK, Fastify, better-sqlite3, Caddy | accepted |
+| [0016](0016-deployment-verification.md) | Remote deployment verification by Claude | accepted |

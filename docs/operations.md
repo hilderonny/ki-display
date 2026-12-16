@@ -15,6 +15,11 @@ Updated after every user report.
 |---|---|---|---|
 | – | – | – | – |
 
+### Verification runs
+| Date | Commit | Target | Result |
+|---|---|---|---|
+| – | – | – | – |
+
 ## 2. Managing displays
 - Add / remove display
 - Change profile
