@@ -9,9 +9,7 @@ Inhalte aus Claude-Sitzungen (Claude Code im Web, Claude-Chat) auf Bildschirmen 
 Erster Anwendungsfall: Co-Programmierung mit öffentlichen Repos. Persönliche Daten sind vorerst ausgeschlossen.
 
 ## Dokumentation
-- [Konzept](docs/konzept.md)
-- [Roadmap](docs/roadmap.md)
-- [Entscheidungen](docs/entscheidungen/)
-- [VPS einrichten](docs/setup-vps.md) · [Pi einrichten](docs/setup-pi.md) · [Betrieb](docs/betrieb.md)
+Die Projektdokumentation unter [`docs/`](docs/) ist auf Englisch und dient vor allem Claude zur Selbstorganisation:
+[Konzept](docs/concept.md) · [Roadmap](docs/roadmap.md) · [Entscheidungen](docs/decisions/) · [VPS-Einrichtung](docs/setup-vps.md) · [Pi-Einrichtung](docs/setup-pi.md) · [Betrieb](docs/operations.md)
 
 Status: Konzeptphase, noch kein Code.

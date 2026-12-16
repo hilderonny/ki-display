@@ -1,13 +1,13 @@
 # Roadmap
 
-Reihenfolge ist verbindlich; ein Schritt gilt als erledigt, wenn sein Abnahmekriterium erfüllt und bestätigt ist.
+Order is binding; a step is done when its acceptance criterion is met and confirmed by the user.
 
-| # | Schritt | Abnahmekriterium | Status |
+| # | Step | Acceptance criterion | Status |
 |---|---|---|---|
-| 0 | Dokumentationsgerüst | CLAUDE.md, Konzept, Entscheidungen, Gerüste für Setup/Betrieb, Roadmap, README im Repo | erledigt |
-| 1 | Relay + MCP-Server | Lokal (im Repo/Container) startbar; automatisierte Tests zeigen: Tools `show_html`, `show_url`, `list_displays`, `power` funktionieren gegen einen simulierten Display-Client inkl. Quittung, Token-Prüfung (falsches Token → abgelehnt), Auslieferung mit CSP-Header, letzter Stand nach Reconnect | offen |
-| 2 | VPS-Einrichtung | Relay läuft auf dem VPS als Dienst, per HTTPS mit gültigem Zertifikat erreichbar; Neustart des VPS → Relay läuft wieder; `docs/setup-vps.md` vollständig nachvollzogen, Ist-Stand in `docs/betrieb.md` | offen |
-| 3 | Display-Client | Client-Seite verbindet sich mit dem Relay, zeigt Inhalte im Sandbox-iframe, quittiert `angezeigt`/`Fehler`, verbindet nach Verbindungsabbruch automatisch neu (im Browser am Rechner getestet) | offen |
-| 4 | Pi-Einrichtung | Pi startet ohne Eingriff in den Kiosk mit Client-Seite; CEC schaltet Bildschirm an/aus; Watchdog startet abgestürzten Kiosk neu; keine offenen Ports; `docs/setup-pi.md` vollständig nachvollzogen | offen |
-| 5 | Connector einbinden | Relay ist als Remote-MCP-Connector in Claude (Web und Chat) eingebunden; `list_displays` liefert die Displays mit Profilen | offen |
-| 6 | End-to-End-Test | Aus einer Claude-Code-Web-Sitzung: „Zeig das Ergebnis in der Küche“ → Inhalt erscheint auf dem Pi-Bildschirm, Claude erhält „angezeigt“; Bildschirm per `power` aus/an; Inhalt nach Pi-Neustart wiederhergestellt | offen |
+| 0 | Documentation scaffold | CLAUDE.md, concept, decisions, setup/operations outlines, roadmap, README in repo | done |
+| 1 | Relay + MCP server | Runs locally (in repo/container); automated tests show: tools `show_html`, `show_url`, `list_displays`, `power` work against a simulated display client incl. ack, token check (wrong token → rejected), serving with CSP header, latest state after reconnect | open |
+| 2 | VPS setup | Relay runs on VPS as a service, reachable via HTTPS with valid certificate; VPS reboot → relay runs again; `setup-vps.md` fully executed, actual state in `operations.md` | open |
+| 3 | Display client | Client page connects to relay, shows content in sandboxed iframe, acks `shown`/`error`, reconnects automatically after connection loss (tested in desktop browser) | open |
+| 4 | Pi setup | Pi boots unattended into kiosk with client page; CEC switches screen on/off; watchdog restarts crashed kiosk; no open ports; `setup-pi.md` fully executed | open |
+| 5 | Connect connector | Relay is added as remote MCP connector in Claude (web and chat); `list_displays` returns displays with profiles | open |
+| 6 | End-to-end test | From a Claude Code web session: "show the result in the kitchen" → content appears on the Pi screen, Claude receives `shown`; screen off/on via `power`; content restored after Pi reboot | open |
