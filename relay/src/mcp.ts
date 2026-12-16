@@ -43,11 +43,22 @@ export function createMcpServer(service: RelayService, principal: TokenPrincipal
     "list_displays",
     {
       title: "List displays",
-      description: "Lists the available displays with profile (resolution, viewing distance, input), online status and current content.",
+      description:
+        "Lists the available displays with profile (resolution, viewing distance, input), online status and current content. " +
+        "Afterwards call show_status on the target display before doing any research or writing content.",
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
-    async () => guarded(async () => text({ displays: service.listDisplays(principal) })),
+    async () =>
+      guarded(async () =>
+        text({
+          displays: service.listDisplays(principal),
+          // Tool results are followed more reliably than server instructions.
+          nextStep:
+            "Before you research, fetch data or write the HTML, call show_status NOW on the target display " +
+            "(short German text, expectedSeconds) so the user sees a waiting screen. Then do the work and call show_html.",
+        }),
+      ),
   );
 
   server.registerTool(
@@ -56,6 +67,7 @@ export function createMcpServer(service: RelayService, principal: TokenPrincipal
       title: "Show HTML",
       description:
         "Stores a complete HTML document and shows it on a display. Waits for the display's confirmation. " +
+        "Call show_status first when preparing the content takes more than a few seconds. " +
         "Status 'shown' = confirmed; 'offline' = stored and shown when the display reconnects; 'timeout'/'error' = not confirmed.",
       inputSchema: {
         display: displayParam,
