@@ -2,6 +2,8 @@
 
 export type PowerState = "on" | "off";
 
+export type StatusState = "working" | "error";
+
 export type InputMode = "none" | "touch" | "remote";
 
 export interface DisplayProfile {
@@ -38,6 +40,17 @@ export type ServerMessage =
   | { type: "ping" }
   | { type: "show"; requestId: string; contentId: string; url: string; title?: string }
   | { type: "power"; requestId: string; state: PowerState }
+  | {
+      /** Full-screen waiting or error screen; replaced by the next "show". */
+      type: "status";
+      requestId: string;
+      state: StatusState;
+      text: string;
+      step?: number;
+      totalSteps?: number;
+      /** Time since the work started (first "working" status of this sequence). */
+      elapsedMs: number;
+    }
   | { type: "error"; message: string };
 
 /** Display -> relay */

@@ -41,6 +41,7 @@ Claude generates **complete HTML** (resources inline or via CDN), designed for t
   - `show_url(display, url)` – show an external URL
   - `list_displays()` – displays with profile and online status
   - `power(display, on|off)` – switch screen via HDMI-CEC
+  - `show_status(display, text, state, step?, totalSteps?, expectedSeconds?)` – full-screen waiting/error screen; silence timeout → "Keine Rückmeldung von Claude" (decision 0021)
 - **Store:** every content item under an ID; history per display; latest state is restored after restart/reconnect.
 - **Serving** stored content with a restrictive Content-Security-Policy.
 - **WebSocket hub:** sends displays only the content URL, never the HTML itself.

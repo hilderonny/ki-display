@@ -217,6 +217,73 @@ describe("MCP tools", () => {
   });
 });
 
+describe("waiting and error screen (show_status)", () => {
+  it("shows a waiting screen, keeps start time across updates and clears it with new content", async () => {
+    const d = display({ hello: relay.displayToken });
+    await d.welcome();
+    const client = await mcpClient(relay.baseUrl, relay.callerToken);
+    const first = await callJson(client, "show_status", { display: "kueche", text: "Schritt eins", step: 1, totalSteps: 2, expectedSeconds: 30 });
+    expect(first).toMatchObject({ isError: false, data: { state: "working", delivery: "shown", timeoutAt: expect.any(String) } });
+    await new Promise((r) => setTimeout(r, 50));
+    await callJson(client, "show_status", { display: "kueche", text: "Schritt zwei", step: 2, totalSteps: 2 });
+    const statuses = d.messages.filter((m) => m.type === "status");
+    expect(statuses).toHaveLength(2);
+    expect(statuses[1]).toMatchObject({ state: "working", text: "Schritt zwei", step: 2, totalSteps: 2 });
+    expect((statuses[1] as { elapsedMs: number }).elapsedMs).toBeGreaterThanOrEqual(40);
+
+    let list = await callJson(client, "list_displays", {});
+    expect(list.data.displays[0].status).toMatchObject({ state: "working", text: "Schritt zwei" });
+    await callJson(client, "show_html", { display: "kueche", html: HTML });
+    list = await callJson(client, "list_displays", {});
+    expect(list.data.displays[0].status).toBeNull();
+  });
+
+  it("switches to 'no response' error after the timeout and restores it on reconnect", async () => {
+    await relay.close();
+    relay = await startRelay({ statusTimeoutMinMs: 300, statusTimeoutMaxMs: 300 });
+    const d = display({ hello: relay.displayToken });
+    await d.welcome();
+    const client = await mcpClient(relay.baseUrl, relay.callerToken);
+    await callJson(client, "show_html", { display: "kueche", html: HTML });
+    await callJson(client, "show_status", { display: "kueche", text: "Arbeite", expectedSeconds: 5 });
+    const error = await d.until(() => d.messages.find((m) => m.type === "status" && m.state === "error"));
+    expect(error).toMatchObject({ text: expect.stringContaining("Keine Rückmeldung von Claude seit 1 Minute") });
+
+    d.close();
+    await d.closed();
+    const again = display({ hello: relay.displayToken });
+    const restored = await again.until(() => again.messages.find((m) => m.type !== "welcome"));
+    expect(restored).toMatchObject({ type: "status", state: "error" }); // not the old content
+  });
+
+  it("shows explicit errors from Claude and rejected content", async () => {
+    await relay.close();
+    relay = await startRelay({ maxHtmlBytes: 100 });
+    const d = display({ hello: relay.displayToken });
+    await d.welcome();
+    const client = await mcpClient(relay.baseUrl, relay.callerToken);
+    await callJson(client, "show_status", { display: "kueche", state: "error", text: "Daten nicht abrufbar" });
+    expect(d.messages.find((m) => m.type === "status")).toMatchObject({ state: "error", text: "Daten nicht abrufbar" });
+
+    await callJson(client, "show_html", { display: "kueche", html: "x".repeat(200) });
+    const rejected = await d.until(() => d.messages.filter((m) => m.type === "status")[1]);
+    expect(rejected).toMatchObject({ state: "error", text: expect.stringContaining("abgelehnt") });
+  });
+
+  it("remembers display-side load errors for reconnects", async () => {
+    const d = display({ hello: relay.displayToken });
+    await d.welcome();
+    d.mode = "error";
+    const client = await mcpClient(relay.baseUrl, relay.callerToken);
+    await callJson(client, "show_html", { display: "kueche", html: HTML });
+    d.close();
+    await d.closed();
+    const again = display({ hello: relay.displayToken });
+    const restored = await again.until(() => again.messages.find((m) => m.type !== "welcome"));
+    expect(restored).toMatchObject({ type: "status", state: "error", text: expect.stringContaining("load failed") });
+  });
+});
+
 describe("store", () => {
   it("prunes history beyond the limit", () => {
     for (let i = 0; i < 5; i++) {
@@ -233,7 +300,7 @@ describe("deployment checks against local relay", () => {
     const results = await runDeploymentChecks({ baseUrl: relay.baseUrl, token: relay.verifierToken, timeoutMs: 3000 });
     const failed = results.filter((r) => r.status === "fail");
     expect(failed).toEqual([]);
-    expect(results.filter((r) => r.status === "pass").length).toBe(14);
+    expect(results.filter((r) => r.status === "pass").length).toBe(15);
     expect(results.find((r) => r.name === "HSTS header")?.status).toBe("skip");
   });
 });
