@@ -36,7 +36,7 @@ sudo ss -tlnp | grep -E 'sshd|systemd'
 ```
 - Expected: the port the user connects with (`<SSH_PORT>`). Ubuntu ≥ 24.04 uses socket activation, so the listener may show as `systemd`.
 
-2.4 Disable password and root login. **Keep the current SSH session open until the check succeeds.**
+2.4 *(optional, skipped on the user's VPS: other users need password login; root login was already disabled)* Disable password and root login. **Keep the current SSH session open until the check succeeds.**
 ```sh
 printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no\n' | sudo tee /etc/ssh/sshd_config.d/10-hardening.conf
 sudo sshd -t && sudo systemctl restart ssh

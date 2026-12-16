@@ -10,7 +10,7 @@ Updated after every user report.
 | Setup | in progress: repo cloned (`main`, after PR #1); further steps to be reported |
 | SSH | non-default port (value kept off repo); key login for admin user works (2.2 done) |
 | Version / commit | – |
-| Deviations from guide | 2.2: root had no key → key copied from Windows PC; stale host key removed after fingerprint check. Guide updated. |
+| Deviations from guide | 2.2: root had no key → key copied from Windows PC; stale host key removed after fingerprint check. Guide updated. 2.4 skipped by user decision: password login stays enabled for other users, root login already disabled by provider/config. |
 
 ### Displays
 | Name | Profile | Setup | Notes |
