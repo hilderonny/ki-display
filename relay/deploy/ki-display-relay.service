@@ -1,0 +1,32 @@
+[Unit]
+Description=KI-Display relay (MCP server, content store, display hub)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=kidisplay
+Group=kidisplay
+WorkingDirectory=/opt/ki-display/relay
+EnvironmentFile=/etc/ki-display/relay.env
+ExecStart=/usr/bin/node dist/index.js
+Restart=on-failure
+RestartSec=2
+
+# Hardening (no MemoryDenyWriteExecute: breaks the V8 JIT)
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/ki-display
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,17 @@
+# Secrets / local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies / build output
+node_modules/
+__pycache__/
+.venv/
+dist/
+build/
+
+# Runtime data
+data/
+*.log

@@ -1,0 +1,97 @@
+# KI-Display concept
+
+## 1. Goal
+Claude sessions (Claude Code on the web, Claude chat) can show content on screens in the user's home: "Show me the result in the kitchen."
+
+- **First use case:** co-programming with public repos (results, diagrams, test output, previews).
+- **Excluded for now:** personal data (mail, calendar, contacts).
+
+## 2. Architecture
+
+```
+ Claude (web/chat)
+      │  MCP over HTTPS (caller token)
+      ▼
+ ┌──────────── Relay (VPS, public, HTTPS) ─────────────────┐
+ │  MCP server: show_html, show_url, list_displays, power  │
+ │  Content store: ID → HTML (history, latest state)       │
+ │  Serving /c/<id> with Content-Security-Policy           │
+ │  WebSocket hub for displays (token per device)          │
+ └─────────────────────────────────────────────────────────┘
+      ▲  WebSocket (outbound from Pi)   ▲  HTTPS fetch of content
+      │                                 │
+ ┌──────── Raspberry Pi per screen ────────────┐
+ │  cage + Chromium (kiosk)                    │
+ │   └─ client page: WebSocket, reconnect,     │
+ │      sandboxed iframe for content           │
+ │  CEC service (screen on/off)                │
+ │  systemd watchdog                           │
+ └─────────────────────────────────────────────┘
+```
+
+### 2.1 Content
+Claude generates **complete HTML** (resources inline or via CDN), designed for the target's **display profile**:
+- resolution / aspect ratio
+- viewing distance (drives font and element size)
+- input capability (none / touch / remote via CEC)
+
+### 2.2 Relay (VPS)
+- **MCP server** (remote, HTTP transport) with tools:
+  - `show_html(display, html, title?)` – store HTML and show it
+  - `show_url(display, url)` – show an external URL
+  - `list_displays()` – displays with profile and online status
+  - `power(display, on|off)` – switch screen via HDMI-CEC
+- **Store:** every content item under an ID; history per display; latest state is restored after restart/reconnect.
+- **Serving** stored content with a restrictive Content-Security-Policy.
+- **WebSocket hub:** sends displays only the content URL, never the HTML itself.
+
+### 2.3 Display (Raspberry Pi 4/5)
+- Raspberry Pi OS Lite, **cage** (Wayland kiosk compositor) + **Chromium** in kiosk mode.
+- **Client page:** WebSocket to relay, auto-reconnect, loads content into a **sandboxed iframe** (`sandbox="allow-scripts"`, no `allow-same-origin`), reports `shown`/`error`.
+- **CEC service:** small local service switching the screen via HDMI-CEC.
+- **systemd watchdog:** restarts kiosk/services when hung.
+- **Outbound connections only**, no open ports.
+
+UI text on the display is German.
+
+### 2.4 Relay endpoints (implemented, step 1)
+| Endpoint | Purpose | Auth |
+|---|---|---|
+| `GET /health` | liveness + version | none |
+| `POST /mcp` | MCP (stateless Streamable HTTP) | caller or verifier token |
+| `GET /ws` | display WebSocket | display/verifier token via header or `hello` |
+| `GET /c/<id>` | stored HTML with content CSP | none (unguessable ID) |
+
+Details: decision 0017; protocol types: `relay/src/protocol.ts`.
+
+## 3. Data flow (example `show_html`)
+1. Claude calls `show_html(display="kueche", html=…)` with the caller token.
+2. Relay checks token, stores HTML under a new ID, marks it as latest state of "kueche".
+3. Relay sends `{type: "show", requestId, contentId, url, title?}` via WebSocket to the display.
+4. Client loads `url` into the sandboxed iframe.
+5. Client replies `{type: "ack", requestId, ok, detail?}`.
+6. Relay returns the result to Claude as the tool result (timeout or display offline → corresponding message).
+
+`power` works the same way: relay → WebSocket → client → CEC service → ack.
+
+## 4. Security model
+| Threat | Mitigation |
+|---|---|
+| Unauthorized MCP calls | caller token (Bearer), HTTPS only |
+| Rogue device poses as display | separate revocable token per display |
+| Displayed HTML attacks relay/client | sandboxed iframe without `allow-same-origin` (opaque origin, no access to client page, cookies, storage); CSP on serving |
+| Content exfiltrates data | CSP limits connections; only non-sensitive content for now (public repos) |
+| Attack on Pi from network | outbound connections only, no open ports |
+| Secrets in repo | placeholders and `.env.example` only |
+| Guessing content URLs | unguessable IDs (open: additionally signed, short-lived URLs) |
+
+**Open questions**
+- Exact CSP (allow CDNs vs. inline only).
+- Is the client page served locally on the Pi or by the relay?
+- Protection of content URLs (ID only vs. signed).
+- Connector auth (static token vs. OAuth, depending on claude.ai requirements).
+
+## 5. Stages
+1. **Base (current):** show HTML/URLs, screen on/off, public content.
+2. **Back channel from display:** input (touch, remote) back to Claude or a waiting caller, e.g. "next", selection, confirmation.
+3. **Personal data, pattern "cloud plans, local executes":** Claude produces only a template/plan (e.g. "show the next 3 appointments like this"); a local service in the home network fetches the data and fills the template. Personal data never leaves the home network and never passes the relay.
