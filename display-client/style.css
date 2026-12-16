@@ -110,3 +110,84 @@ button {
   z-index: 10;
   opacity: 0.7;
 }
+
+#overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3vmin;
+  padding: 6vmin;
+  background: #0b0d12;
+  text-align: center;
+}
+
+#overlay[hidden], #overlay-progress[hidden] {
+  display: none;
+}
+
+#overlay-title {
+  font-size: 6vmin;
+  font-weight: 300;
+}
+
+#overlay-text {
+  max-width: 80vw;
+  font-size: 4vmin;
+  color: #ccc;
+  line-height: 1.35;
+}
+
+#overlay-meta {
+  font-size: 2.6vmin;
+  color: #888;
+  font-variant-numeric: tabular-nums;
+}
+
+#overlay-progress {
+  width: min(70vw, 120vmin);
+  height: 1.4vmin;
+  border-radius: 999px;
+  background: #222;
+  overflow: hidden;
+}
+
+#overlay-bar {
+  height: 100%;
+  width: 0;
+  background: #2f6fde;
+  transition: width 0.6s ease;
+}
+
+.spinner {
+  width: 12vmin;
+  height: 12vmin;
+  border-radius: 50%;
+  border: 1.2vmin solid #223;
+  border-top-color: #2f6fde;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.error-icon {
+  width: 12vmin;
+  height: 12vmin;
+  border-radius: 50%;
+  background: #b3261e;
+  color: #fff;
+  font-size: 8vmin;
+  font-weight: 700;
+  line-height: 12vmin;
+}
+
+#overlay[data-state="error"] #overlay-title {
+  color: #ff8a80;
+}

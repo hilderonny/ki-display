@@ -13,7 +13,8 @@ export type DeliveryResult =
 
 type CommandMessage =
   | Omit<Extract<ServerMessage, { type: "show" }>, "requestId">
-  | Omit<Extract<ServerMessage, { type: "power" }>, "requestId">;
+  | Omit<Extract<ServerMessage, { type: "power" }>, "requestId">
+  | Omit<Extract<ServerMessage, { type: "status" }>, "requestId">;
 
 interface Pending {
   resolve: (r: DeliveryResult) => void;

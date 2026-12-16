@@ -84,7 +84,7 @@ export class FakeDisplay {
     this.socket.on("message", (data) => {
       const msg = JSON.parse(data.toString()) as ServerMessage;
       this.messages.push(msg);
-      if ((msg.type === "show" || msg.type === "power") && this.mode !== "ignore") {
+      if ((msg.type === "show" || msg.type === "power" || msg.type === "status") && this.mode !== "ignore") {
         this.socket.send(JSON.stringify({ type: "ack", requestId: msg.requestId, ok: this.mode === "ok", detail: this.mode === "error" ? "load failed" : undefined }));
       }
     });

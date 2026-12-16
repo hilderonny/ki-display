@@ -5,6 +5,7 @@
 /** @typedef {Extract<ServerMessage, { type: "welcome" }>} WelcomeMessage */
 /** @typedef {Extract<ServerMessage, { type: "show" }>} ShowMessage */
 /** @typedef {Extract<ServerMessage, { type: "power" }>} PowerMessage */
+/** @typedef {Extract<ServerMessage, { type: "status" }>} StatusMessage */
 /** @typedef {{ ok: boolean, detail?: string }} CommandResult */
 /** @typedef {"connecting" | "connected" | "disconnected" | "unauthorized" | "replaced"} ConnectionState */
 
@@ -20,6 +21,7 @@ const UNAUTHORIZED_RETRY_MS = 60000;
  * @property {(msg: WelcomeMessage) => void} onWelcome
  * @property {(msg: ShowMessage) => Promise<CommandResult>} onShow
  * @property {(msg: PowerMessage) => Promise<CommandResult>} onPower
+ * @property {(msg: StatusMessage) => Promise<CommandResult>} onStatus
  * @property {(state: ConnectionState, detail?: string) => void} onState
  */
 
@@ -88,6 +90,9 @@ export class Connection {
         break;
       case "power":
         this.answer(msg.requestId, this.options.onPower(msg));
+        break;
+      case "status":
+        this.answer(msg.requestId, this.options.onStatus(msg));
         break;
       default:
         break;

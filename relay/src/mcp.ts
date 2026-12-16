@@ -10,7 +10,10 @@ Workflow:
 1. Call list_displays to get the available displays and their profiles.
 2. Design the content for the target display's profile: resolution (widthPx x heightPx, fill the screen, no scrolling unless unavoidable),
    viewing distance (larger distance => larger fonts; roughly 1 cm text height per 3 m distance as a minimum), input (none => no interactive controls).
-3. Call show_html with a complete, self-contained HTML document, or show_url for an existing web page.
+3. Before any work that takes more than a few seconds (research, data gathering, writing longer HTML), FIRST call show_status
+   with a short German description and expectedSeconds, so the display shows a waiting screen. For multi-step work call it again
+   per step (step/totalSteps). If you cannot finish, call show_status with state "error" and a German explanation.
+4. Call show_html with a complete, self-contained HTML document, or show_url for an existing web page (replaces the waiting screen).
 Content rules:
 - Visible text in German unless the user asks otherwise.
 - Resources inline or from https CDNs; no relative URLs.
@@ -64,6 +67,31 @@ export function createMcpServer(service: RelayService, principal: TokenPrincipal
       guarded(async () => {
         const result = await service.showHtml(principal, display, html, title);
         return text(result, result.status !== "shown");
+      }),
+  );
+
+  server.registerTool(
+    "show_status",
+    {
+      title: "Show waiting/error screen",
+      description:
+        "Replaces the display content with a full-screen waiting screen (state 'working': spinner, text, optional step progress, elapsed time) " +
+        "or an error screen (state 'error'). Call it BEFORE starting longer work for a display, update it per step, and use state 'error' " +
+        "if the task fails. The next show_html/show_url replaces it. Without new status or content within 2x expectedSeconds " +
+        "(min 3, max 15 minutes) the display shows 'Keine Rückmeldung von Claude'. Text in German.",
+      inputSchema: {
+        display: displayParam,
+        text: z.string().min(1).max(300).describe("Short German description, e.g. 'Erstelle Übersicht der Repositories …'"),
+        state: z.enum(["working", "error"]).default("working"),
+        step: z.number().int().min(1).max(100).optional().describe("Current step (1-based)"),
+        totalSteps: z.number().int().min(1).max(100).optional(),
+        expectedSeconds: z.number().int().min(5).max(3600).optional().describe("Estimated time until the content is shown (default 60)"),
+      },
+    },
+    async ({ display, text: message, state, step, totalSteps, expectedSeconds }) =>
+      guarded(async () => {
+        const result = await service.showStatus(principal, display, { state, text: message, step, totalSteps, expectedSeconds });
+        return text(result, result.delivery !== "shown" && result.delivery !== "offline");
       }),
   );
 

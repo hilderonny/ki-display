@@ -5,7 +5,7 @@ KI-Display shows content from Claude sessions (Claude Code on the web, Claude ch
 First use case: co-programming with public repositories. Personal data (mail, calendar) is out of scope for now.
 
 Components:
-- **Relay** (user's VPS, public, HTTPS): remote MCP server (HTTP) with tools `show_html`, `show_url`, `list_displays`, `power`; stores every content item under an ID (history, latest state) and serves it with a Content-Security-Policy; pushes only URLs to displays via WebSocket and returns their ack (`shown` / `error`) to the caller.
+- **Relay** (user's VPS, public, HTTPS): remote MCP server (HTTP) with tools `show_html`, `show_url`, `show_status`, `list_displays`, `power`; stores every content item under an ID (history, latest state) and serves it with a Content-Security-Policy; pushes only URLs to displays via WebSocket and returns their ack (`shown` / `error`) to the caller.
 - **Display client** (one Raspberry Pi 4/5 per screen): Raspberry Pi OS Lite, cage + Chromium kiosk, client page with WebSocket, auto-reconnect, sandboxed iframe (`allow-scripts`, no `allow-same-origin`), small HDMI-CEC service, systemd watchdog. Outbound connections only.
 
 Relay stack (decision 0015): TypeScript on Node.js LTS, `@modelcontextprotocol/sdk`, Fastify + `@fastify/websocket`, `better-sqlite3`, Caddy (TLS) with a domain.

@@ -76,6 +76,33 @@ describe.skipIf(!playwright)("display client in Chromium", () => {
     await page.close();
   });
 
+  it("shows waiting screen with steps, replaces it with content, and shows errors", async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    await page.goto(`${relay.baseUrl}/display/?slot=status#token=${relay.displayToken}`);
+    await expect.poll(() => page.textContent("#state")).toBe("Verbunden – bereit");
+    const client = await mcpClient(relay.baseUrl, relay.callerToken);
+
+    await callJson(client, "show_status", { display: "kueche", text: "Sammle Daten …", step: 1, totalSteps: 4 });
+    await expect.poll(() => page.isVisible("#overlay")).toBe(true);
+    expect(await page.textContent("#overlay-title")).toBe("Claude arbeitet …");
+    expect(await page.textContent("#overlay-text")).toBe("Sammle Daten …");
+    expect(await page.textContent("#overlay-meta")).toMatch(/^Schritt 1 von 4 · seit 0:0\d min$/);
+    expect(await page.getAttribute("#overlay-bar", "style")).toContain("25%");
+
+    await callJson(client, "show_html", { display: "kueche", html: HTML });
+    await expect.poll(() => page.isHidden("#overlay")).toBe(true);
+
+    await callJson(client, "show_status", { display: "kueche", state: "error", text: "Repository nicht gefunden" });
+    await expect.poll(() => page.textContent("#overlay-title")).toBe("Es ist ein Problem aufgetreten");
+    expect(await page.textContent("#overlay-text")).toBe("Repository nicht gefunden");
+
+    // Load failure on the display itself: error screen instead of the previous content
+    const failed = await relay.app.service.showUrl({ kind: "caller", name: "t", display: null }, "kueche", `${relay.baseUrl}/c/AAAAAAAAAAAAAAAAAAAAAA`);
+    expect(failed.status).toBe("error");
+    await expect.poll(() => page.textContent("#overlay-text")).toContain("konnte nicht angezeigt werden");
+    await page.close();
+  });
+
   it("shows the disconnect badge immediately when the browser goes offline", async () => {
     const context = await browser.newContext();
     const page = await context.newPage();

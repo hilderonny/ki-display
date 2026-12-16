@@ -83,6 +83,10 @@ function main() {
       if (BUILD !== "dev") reloadForUpdate(msg.clientBuild);
     },
     onShow: (msg) => view.show(msg.url),
+    onStatus: async (msg) => {
+      view.showStatus(msg);
+      return { ok: true };
+    },
     // Screen power is handled by a local helper on the Pi (roadmap step 4); browsers cannot switch screens.
     onPower: async () => ({ ok: false, detail: "Bildschirmsteuerung auf diesem Gerät nicht verfügbar" }),
   });

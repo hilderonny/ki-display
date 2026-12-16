@@ -34,6 +34,9 @@ export interface Config {
   contentCsp: string;
   /** Directory with the display client files. */
   clientDir: string;
+  /** Bounds of the "no response from Claude" timeout of show_status (2 x expected duration, clamped). */
+  statusTimeoutMinMs: number;
+  statusTimeoutMaxMs: number;
 }
 
 function int(env: NodeJS.ProcessEnv, key: string, fallback: number): number {
@@ -58,6 +61,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Part
     pingIntervalMs: int(env, "PING_INTERVAL_MS", 30000),
     contentCsp: env.CONTENT_CSP || "",
     clientDir: env.CLIENT_DIR || DEFAULT_CLIENT_DIR,
+    statusTimeoutMinMs: int(env, "STATUS_TIMEOUT_MIN_MS", 180_000),
+    statusTimeoutMaxMs: int(env, "STATUS_TIMEOUT_MAX_MS", 900_000),
     ...overrides,
   };
   if (!/^https?:\/\//.test(config.publicBaseUrl)) throw new Error("PUBLIC_BASE_URL must start with http:// or https://");

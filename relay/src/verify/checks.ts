@@ -220,7 +220,7 @@ export async function runDeploymentChecks(opts: VerifyOptions): Promise<CheckRes
         client = new Client({ name: "ki-display-verify", version: "1" });
         await client.connect(new StreamableHTTPClientTransport(new URL(authBase + "/mcp"), { requestInit: { headers: authHeaders } }));
         const tools = (await client.listTools()).tools.map((t) => t.name).sort();
-        assert(JSON.stringify(tools) === JSON.stringify(["list_displays", "power", "show_html", "show_url"]), `tools ${tools}`);
+        assert(JSON.stringify(tools) === JSON.stringify(["list_displays", "power", "show_html", "show_status", "show_url"]), `tools ${tools}`);
         const res = await client.callTool({ name: "list_displays", arguments: {} });
         const text = (res.content as { type: string; text: string }[])[0]?.text ?? "";
         const names = (JSON.parse(text).displays as { name: string }[]).map((d) => d.name);
@@ -244,9 +244,22 @@ export async function runDeploymentChecks(opts: VerifyOptions): Promise<CheckRes
     const autoAck = (p: ProbeSocket) =>
       p.socket.on("message", (data) => {
         const msg = JSON.parse(data.toString()) as ServerMessage;
-        if (msg.type === "show" || msg.type === "power") p.send({ type: "ack", requestId: msg.requestId, ok: true });
+        if (msg.type === "show" || msg.type === "power" || msg.type === "status") p.send({ type: "ack", requestId: msg.requestId, ok: true });
       });
     if (probe) autoAck(probe);
+
+    await check(
+      "show_status round trip",
+      async () => {
+        const before = probe!.messages.length;
+        const res = await client!.callTool({ name: "show_status", arguments: { display: PROBE_DISPLAY_NAME, text: "Prüfung läuft", expectedSeconds: 10 } });
+        const result = JSON.parse((res.content as { text: string }[])[0].text);
+        assert(result.delivery === "shown" && result.timeoutAt, `delivery ${result.delivery}`);
+        const status = await probe!.waitForMessage("status", timeout, before);
+        assert(status.state === "working" && status.text === "Prüfung läuft", `status ${JSON.stringify(status)}`);
+      },
+      probe ? undefined : "probe not connected",
+    );
 
     let contentUrl: string | undefined;
     const marker = randomBytes(8).toString("hex");
