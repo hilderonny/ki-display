@@ -61,7 +61,7 @@ sudo ufw enable
 ```
 - Check: `sudo ufw status` → `<SSH_PORT>`/tcp, 443/tcp, 443/udp ALLOW; new terminal login still works.
 
-2.6 Automatic security updates:
+2.6 *(optional, not yet enabled on the user's VPS)* Automatic security updates:
 ```sh
 sudo apt install -y unattended-upgrades && sudo dpkg-reconfigure -f noninteractive unattended-upgrades
 ```
@@ -150,7 +150,7 @@ sed 's/<DOMAIN>/<DOMAIN>/' /opt/ki-display/relay/deploy/Caddyfile.example | sudo
 sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 ```
 (Replace the second `<DOMAIN>` in the `sed` command with the real domain.)
-- Check: `curl -sI https://<DOMAIN>/health` → `HTTP/2 200` with `strict-transport-security`; `curl -sI -m 5 http://<DOMAIN>/health` → connection fails (port 80 closed).
+- Check: `curl -sI https://<DOMAIN>/health` → `HTTP/2 200` with `strict-transport-security`.
 - On error: `journalctl -u caddy -n 50 --no-pager` (certificate issuance needs port 443 reachable from the internet and DNS correct).
 
 ## 7. Verification
@@ -160,7 +160,7 @@ sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 ```sh
 sudo sh /opt/ki-display/relay/deploy/check-host.sh <DOMAIN>
 ```
-Claude checks: OS/versions, services enabled+active, port 8787 bound to 127.0.0.1 only, firewall, SSH hardening, certificate issuer/expiry, port 80 closed.
+Claude checks: OS/versions, services enabled+active, port 8787 bound to 127.0.0.1 only, firewall, SSH hardening, certificate issuer/expiry. Port 80 is deliberately not checked (may be used by other applications later).
 
 7.3 Remote checks by Claude (no credentials): user tells Claude `<DOMAIN>`; Claude runs `VERIFY_BASE_URL=https://<DOMAIN> npm run verify:deployment`. Authenticated checks are skipped.
 
