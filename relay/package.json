@@ -11,7 +11,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.client.json",
     "verify:deployment": "NODE_USE_ENV_PROXY=1 tsx src/verify/run.ts"
   },
-  "license": "UNLICENSED",
+  "license": "0BSD",
   "dependencies": {
     "@fastify/websocket": "^11.3.8",
     "@modelcontextprotocol/sdk": "^1.32.2",

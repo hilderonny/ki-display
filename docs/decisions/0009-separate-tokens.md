@@ -16,5 +16,5 @@ A compromised display cannot push content to other displays and can be revoked i
 - Single shared token: simple, no per-device revocation.
 - Client certificates (mTLS) for displays: more secure, more setup and renewal effort.
 
-## Open
-Whether the Claude connector accepts a static bearer token or requires OAuth is clarified in roadmap step 5.
+## Open (settled)
+Whether the Claude connector accepts a static bearer token or requires OAuth → settled by 0020: static bearer token.

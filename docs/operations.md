@@ -7,11 +7,10 @@ Updated after every user report.
 | Item | State |
 |---|---|
 | OS | Ubuntu 26.04 |
-| npm | 11.21.3 (bundled with Node 24; npm 12 notice ignored deliberately) |
-| Setup | sections 1–3 done (Node.js 24, Caddy installed; exact versions in check-host output later); section 4 done (user kidisplay, deploy key read-only, clone of `main` in /opt/ki-display, build ok, 16 tests passed on VPS); section 5 done (relay.env, service active, admin CLI); PR #2 pulled; old ad-hoc clone can be removed |
+| Setup | sections 1–3 done (Node.js 24, Caddy installed; exact versions in check-host output later); section 4 done (user kidisplay, deploy key read-only, clone of `main` in /opt/ki-display, build ok, 16 tests passed on VPS); sections 5–7 done (relay.env, service active, admin CLI, Caddy, verification) |
 | SSH | non-default port (value kept off repo); key login for admin user works (2.2 done) |
-| Versions | Ubuntu 26.04.1 LTS (kernel 7.0), Node v24.24.0, Caddy v2.11.9 |
-| Version / commit | relay 0.1.0, commit 1cfced7 (merge PR #6, display client build e4327a5adcea) |
+| Versions | Ubuntu 26.04.1 LTS (kernel 7.0), Node v24.24.0, npm 11.21.3 (npm 12 notice ignored deliberately), Caddy v2.11.9 |
+| Version / commit | relay 0.1.0; last verified commit 1cfced7 (merge PR #6, display client build e4327a5adcea); PR #7 deployed later for the step 5a test (exact commit not reported) |
 | Deviations from guide | 2.2: root had no key → key copied from Windows PC; stale host key removed after fingerprint check. Guide updated. 2.4 skipped by user decision: password login stays enabled for other users, root login already disabled by provider/config. 2.4b done (key-only for admin user). 2.5 (ufw) skipped by user decision. Hoster firewall: only 443 and SSH port (port 80 closed by user decision → Caddyfile without redirect/HTTP challenge; port 80 is not checked, may be used by other apps later). 2.6 (unattended-upgrades) not enabled yet by user decision. |
 
 Host check 2026-12-16 notes:
@@ -22,13 +21,14 @@ Host check 2026-12-16 notes:
 - unattended-upgrades unit is enabled (Ubuntu default) although the user did not enable it explicitly.
 
 ### Displays
-
-- 2026-12-17: PR #5 deployed. Connector "KI-Display" added in claude.ai (custom connector, static `Authorization: Bearer` caller token `claude`); `list_displays` shows test-pc online, `show_html` greeting displayed and acked. Claude Code web: not yet tested. Observation: generation can take seconds to minutes with no feedback on the display → feature request (status indicator).
-
-- 2026-12-16: display `test-pc` (Windows PC, browser, LAN) created via CLI; connect + reconnect after disabling the network adapter ok. Unplugging the cable did not show the badge (OS keeps TCP silently) → client now reacts to the browser `offline` event and abandons dead sockets immediately (fix pending deployment).
 | Name | Profile | Setup | Notes |
 |---|---|---|---|
-| – | – | – | – |
+| test-pc | Windows PC browser, LAN | admin CLI, 2026-12-16 | test display |
+
+Log:
+- 2026-12-17: PR #5 deployed. Connector "KI-Display" added in claude.ai (custom connector, static `Authorization: Bearer` caller token `claude`); `list_displays` shows test-pc online, `show_html` greeting displayed and acked. Claude Code web: tools also available (confirmed later 2026-12-17, roadmap step 5). Observation: generation can take seconds to minutes with no feedback on the display → feature request (status indicator).
+
+- 2026-12-16: display `test-pc` (Windows PC, browser, LAN) created via CLI; connect + reconnect after disabling the network adapter ok. Unplugging the cable did not show the badge (OS keeps TCP silently) → client now reacts to the browser `offline` event and abandons dead sockets immediately (deployed with PR #6).
 
 ### Verification runs
 | Date | Commit | Target | Result |

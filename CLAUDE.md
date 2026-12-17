@@ -15,7 +15,8 @@ Full concept: `docs/concept.md`. Decisions: `docs/decisions/`. Plan: `docs/roadm
 ## Directory structure
 ```
 CLAUDE.md                 this file (rules for Claude)
-README.md                 short project description (German)
+README.md                 public project description (German), always current
+LICENSE                   0BSD (decision 0022)
 docs/
   concept.md              goal, architecture, data flow, security model, stages
   roadmap.md              milestones with acceptance criteria
@@ -26,7 +27,8 @@ docs/
   operations.md           actual state, updates, monitoring, troubleshooting
   decisions/              one file per decision (NNNN-short-title.md)
 relay/                    relay + MCP server (TypeScript)
-  src/                    server.ts (routes), mcp.ts (tools), hub.ts (WebSocket), service.ts, store.ts (SQLite),
+  src/                    index.ts (entry), server.ts (routes), mcp.ts (tools), hub.ts (WebSocket), service.ts,
+                          store.ts (SQLite), tokens.ts, config.ts, client.ts (serves display client),
                           protocol.ts (display protocol types), cli.ts (admin CLI), verify/ (deployment checks)
   test/                   vitest integration tests (simulated displays)
   deploy/                 systemd unit, Caddyfile, admin wrapper, update.sh, check-host.sh
@@ -53,7 +55,8 @@ Update this section when directories are added.
    - Verification scope: only what the relay strictly needs and other applications cannot legitimately change; never check general host settings (SSH, firewall, other ports, updates) – the VPS is shared with other applications.
 5. **No secrets in the repo.** No tokens, passwords, IP addresses, hostnames of private infrastructure, or personal data. Use placeholders (`<VPS_HOST>`, `<CALLER_TOKEN>`, `<DISPLAY_TOKEN_KUECHE>`) and `.env.example`. Real values live only in `.env` files on the machines (gitignored).
 6. **Keep the roadmap current.** Mark milestones done only when their acceptance criterion is met and confirmed.
-7. Keep explanations short and precise.
+7. **Keep the README current.** The repo is public (decision 0022); `README.md` is its entry point. Every extension (new tool, feature, component, setup guide, roadmap status change) also updates the README so it always reflects the current state.
+8. Keep explanations short and precise.
 
 ## Relay development
 ```

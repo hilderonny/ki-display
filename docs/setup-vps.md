@@ -4,13 +4,13 @@
 > The user reports after each section: step number + output (or "ok").
 > Placeholders: `<DOMAIN>` (e.g. `display.example.org`), `<ADMIN_USER>`, `<SSH_PORT>` (provider may use a non-22 port), `<BRANCH>`. Never put real values in the repo.
 
-Status: ready for first run (relay v0.1.0, roadmap step 2). Not yet executed – see `operations.md`.
+Status: executed on the user's VPS (roadmap step 2 done 2026-12-16); actual state and deviations in `operations.md`.
 
 Target OS: Ubuntu 26.04 (user's VPS; Debian 12/13 and Ubuntu 24.04 should work as well). Note: Ubuntu 26.04 ships sudo-rs and Rust coreutils; commands here avoid sudo flags they may not support. Commands run as `<ADMIN_USER>` with sudo unless noted.
 
 ## 1. Prerequisites
 1.1 VPS with one of the target OS versions, SSH access as root or a sudo user.
-1.1b Ports reachable from the internet: 443 (tcp, udp for HTTP/3) and `<SSH_PORT>`. Port 80 is not required (closed on the user's VPS; Caddy uses the TLS-ALPN challenge on 443, no HTTP redirect).
+1.1b Ports reachable from the internet: 443/tcp (443/udp optional for HTTP/3) and `<SSH_PORT>`. Port 80 is not required (closed on the user's VPS; Caddy uses the TLS-ALPN challenge on 443, no HTTP redirect).
 
 1.2 DNS: A (and AAAA if the VPS has IPv6) record `<DOMAIN>` → VPS address.
 - Check (on VPS): `getent ahosts <DOMAIN>` → shows the VPS address(es).
@@ -53,7 +53,7 @@ printf 'Match User <ADMIN_USER>\n    PasswordAuthentication no\n    KbdInteracti
 sudo sshd -t && sudo systemctl restart ssh
 ```
 
-2.5 Firewall *(optional if the hoster's firewall already allows only 80, 443 and `<SSH_PORT>`; the relay binds to 127.0.0.1 anyway – `check-host.sh` shows the listening ports)* (**use `<SSH_PORT>`, otherwise SSH is locked out**):
+2.5 Firewall *(optional if the hoster's firewall already allows only 443 and `<SSH_PORT>`; the relay binds to 127.0.0.1 anyway – `check-host.sh` shows the listening ports)* (**use `<SSH_PORT>`, otherwise SSH is locked out**):
 ```sh
 sudo apt install -y ufw
 sudo ufw allow <SSH_PORT>/tcp && sudo ufw allow 443/tcp && sudo ufw allow 443/udp
@@ -96,7 +96,7 @@ sudo install -d -o root -g kidisplay -m 750 /etc/ki-display
 ```
 - Check: `id kidisplay`; `ls -ld /opt/ki-display /var/lib/ki-display /etc/ki-display`.
 
-4.2 Deploy key (the repo is private; read-only access for the VPS):
+4.2 *(only while the repo is private; for a public repo skip this and clone via HTTPS in 4.3)* Deploy key (read-only access for the VPS):
 ```sh
 sudo -u kidisplay ssh-keygen -t ed25519 -N "" -C ki-display-vps -f /var/lib/ki-display/.ssh/id_ed25519
 sudo cat /var/lib/ki-display/.ssh/id_ed25519.pub
@@ -109,6 +109,8 @@ sudo -u kidisplay env GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=accept-new" 
   git clone --branch <BRANCH> git@github.com:hilderonny/ki-display.git /opt/ki-display
 ```
 - `<BRANCH>`: `main`.
+- Public repo without deploy key: `sudo -u kidisplay git clone --branch <BRANCH> https://github.com/hilderonny/ki-display.git /opt/ki-display`.
+- Existing clones via deploy key keep working after the repo becomes public; `update.sh` pulls from whatever remote is configured.
 - Check: `sudo -u kidisplay git -C /opt/ki-display log -1 --oneline` shows the expected commit.
 
 4.4 Build and test:
@@ -118,7 +120,7 @@ sudo -u kidisplay npm ci
 sudo -u kidisplay npm run build
 sudo -u kidisplay npm test
 ```
-- Expected: build without errors; tests `16 passed` (number may grow).
+- Expected: build without errors; all tests passed (browser E2E tests are skipped if no Chromium is installed).
 
 ## 5. Configuration and service
 5.1 Configuration:

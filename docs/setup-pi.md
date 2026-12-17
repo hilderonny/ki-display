@@ -18,19 +18,19 @@ Status: outline – detailed steps follow after the display client (roadmap step
 - Updates, timezone, automatic security updates
 - No inbound services except SSH within home network (firewall)
 
-## 4. Kiosk
+## 4. Register display in relay
+- Create display token and profile (resolution, viewing distance, input) – needed for the kiosk URL in step 5
+
+## 5. Kiosk
 - Install cage and Chromium
 - Autostart for kiosk user, disable screen blanking/power saving
 - Client page and configuration (relay URL, display token)
 
-## 5. HDMI-CEC service
+## 6. HDMI-CEC service
 - Install cec-utils, set up service, test on/off
 
-## 6. Watchdog
+## 7. Watchdog
 - systemd watchdog for kiosk and CEC service
-
-## 7. Register display in relay
-- Create display token and profile (resolution, viewing distance, input)
 
 ## 8. Verification
 - Reboot → kiosk starts, connects, shows latest state

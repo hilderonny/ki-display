@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-16
+- **Note:** the OAuth assumption below was settled by 0020 (static bearer token, no OAuth).
 
 ## Context
 The relay needs an MCP server (remote, HTTP transport, likely OAuth for claude.ai connectors), WebSocket hub, persistent store and TLS termination.

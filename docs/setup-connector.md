@@ -16,8 +16,8 @@ sudo ki-display-admin caller add claude
 - Changing auth later: remove and re-add the connector.
 
 ## 3. Check
-- New chat in claude.ai: the connector shows tools `list_displays`, `show_html`, `show_url`, `power`; asking "Welche Displays gibt es?" calls `list_displays`.
-- New Claude Code web session: check whether the connector tools are available (open question in 0020 context).
+- New chat in claude.ai: the connector shows tools `list_displays`, `show_html`, `show_url`, `show_status`, `power`; asking "Welche Displays gibt es?" calls `list_displays`.
+- New Claude Code web session: the connector tools are available as well (confirmed 2026-12-17).
 - Relay side: `sudo ki-display-admin caller list` shows `zuletzt benutzt` updated.
 
 ## After relay updates that add or change tools

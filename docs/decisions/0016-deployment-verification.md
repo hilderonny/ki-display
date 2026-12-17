@@ -22,7 +22,7 @@ The user sets up VPS and Pis manually following Claude's guides. Errors in the s
 ## Constraints found in step 1
 - Outbound HTTPS from the cloud session goes through an egress proxy that **re-terminates TLS**: the real certificate and open ports cannot be checked from the session. These are covered by `relay/deploy/check-host.sh`, run by the user on the VPS; Claude evaluates its output.
 - The proxy can inject a stored credential into requests to a host, but then also into the negative checks for that host. Authenticated checks from the session therefore need a separate host name (`VERIFY_AUTH_BASE_URL`, option B) – otherwise the user runs the suite on the VPS with the verifier token (option A). **User chose option A (2026-12-16).**
-- Implemented: `relay/src/verify/checks.ts` (14 checks), CLI `npm run verify:deployment` (`VERIFY_BASE_URL`, optional `VERIFY_AUTH_BASE_URL`, `VERIFY_TOKEN`); the same checks run in the test suite against a local relay.
+- Implemented: `relay/src/verify/checks.ts` (14 checks in step 1; 16 since the display client and `show_status`), CLI `npm run verify:deployment` (`VERIFY_BASE_URL`, optional `VERIFY_AUTH_BASE_URL`, `VERIFY_TOKEN`); the same checks run in the test suite against a local relay.
 
 ## Scope rule (user decision 2026-12-16)
 Checks cover only configuration the relay strictly needs and that other applications or host settings do not affect. General host hardening (SSH, firewall, other open ports, automatic updates, port 80) is set up via the guide but **not verified** by scripts, since other applications on the VPS may legitimately change it.
@@ -34,5 +34,5 @@ Objective, repeatable acceptance of setup steps; same suite reused after every u
 - User checks manually with curl commands: error-prone, not repeatable.
 - Monitoring service (uptime checker): only liveness, no correctness checks; may be added later.
 
-## Open
-How exactly the caller credential is provided for automated checks depends on the connector auth (static token vs. OAuth, see 0009); settled in roadmap step 1/5.
+## Open (settled)
+How the caller credential is provided for automated checks: verifier token, run on the VPS (option A); connector auth is a static token (0020).
