@@ -172,7 +172,7 @@ sudo ki-display-admin verifier add
 ```
 Chosen: option A (decision 0016).
 - **A (on VPS):** `cd /opt/ki-display/relay && sudo -u kidisplay env VERIFY_BASE_URL=https://<DOMAIN> VERIFY_TOKEN=<VERIFIER_TOKEN> npm run -s verify:deployment` → user sends output.
-- Expected: `16 passed, 0 skipped, 0 failed (of 16).`
+- Expected: `N passed, 0 skipped, 0 failed (of N).` (actual numbers: `operations.md`)
 
 7.5 Optionally remove the verifier afterwards: `sudo ki-display-admin verifier remove` (re-create for the next verification).
 
