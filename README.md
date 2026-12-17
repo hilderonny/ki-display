@@ -71,22 +71,23 @@ Weitere Ideen: Code-Review-Zusammenfassung neben dem Schreibtisch, Build-Status 
 |---|---|
 | [`relay/`](relay/) | Relay-Server: TypeScript/Node.js, MCP-SDK, Fastify, SQLite; Admin-CLI `ki-display-admin`; Deployment-Dateien (systemd, Caddy) |
 | [`display-client/`](display-client/) | Display-Client: reines JavaScript ohne Build-Schritt, wird vom Relay unter `/display/` ausgeliefert |
-| [`docs/`](docs/) | Konzept, Roadmap, Architekturentscheidungen, Einrichtungsanleitungen (Englisch) |
+| [`docs/`](docs/) | Spezifikation (deutsch), Stand, Architektur, Entscheidungen, Einrichtungsanleitungen (englisch) |
+| [`plans/`](plans/), [`.claude/skills/`](.claude/skills/) | Meilensteinpläne und Arbeitsabläufe für Claude |
 
 ## Stand
 | # | Schritt | Status |
 |---|---|---|
-| 1 | Relay mit MCP-Server | ✅ fertig |
-| 2 | Einrichtung auf dem VPS (HTTPS, systemd, automatische Prüfungen) | ✅ fertig |
-| 3 | Display-Client im Browser | ✅ fertig |
-| 4 | Raspberry Pi als Kiosk-Display mit HDMI-CEC | ⏳ offen |
-| 5 | Connector in claude.ai und Claude Code im Web | ✅ fertig |
-| 5a | Warte- und Fehlerbildschirm | ✅ fertig |
-| 5b | Displays direkt über Claude koppeln (Pairing-Code) | ⏳ offen |
-| 6 | Ende-zu-Ende-Test mit dem Raspberry Pi | ⏳ offen |
-| 7 | Sprachassistent auf dem Pi (eigenes Aktivierungswort, wählbares LLM) | 💡 geplant |
+| M1 | Relay mit MCP-Server | ✅ fertig |
+| M2 | Einrichtung auf dem VPS (HTTPS, systemd, automatische Prüfungen) | ✅ fertig |
+| M3 | Display-Client im Browser | ✅ fertig |
+| M4 | Raspberry Pi als Kiosk-Display mit HDMI-CEC | ⏳ offen |
+| M5 | Connector in claude.ai und Claude Code im Web | ✅ fertig |
+| M5a | Warte- und Fehlerbildschirm | ✅ fertig |
+| M5b | Displays direkt über Claude koppeln (Pairing-Code) | ⏳ offen |
+| M6 | Ende-zu-Ende-Test mit dem Raspberry Pi | ⏳ offen |
+| M7 | Sprachassistent auf dem Pi (eigenes Aktivierungswort, wählbares LLM) | 💡 geplant |
 
-Details: [Roadmap](docs/roadmap.md).
+Details: [Stand](docs/status.md) · Abnahmekriterien: [Spezifikation](docs/spec.md).
 
 ## Loslegen
 
@@ -95,9 +96,8 @@ Voraussetzung: Node.js 24.
 
 ```bash
 cd relay && npm ci
-npm test            # Integrationstests mit simulierten Displays (Browser-Tests via Playwright, falls vorhanden)
-npm run typecheck   # Relay und Display-Client
-npm run build && npm start
+cd .. && npm run check   # Doku-Regeln, Typprüfung, Integrationstests (Browser-Tests via Playwright, falls vorhanden)
+npm --prefix relay run build && npm --prefix relay start
 ```
 
 Konfiguration über Umgebungsvariablen, Vorlage: [`relay/.env.example`](relay/.env.example).
@@ -116,10 +116,17 @@ Nach der Einrichtung prüft eine automatische Testsuite die produktiven Endpunkt
 - Angezeigtes HTML gilt als nicht vertrauenswürdig: Sandbox-iframe ohne `allow-same-origin`, eigene Content-Security-Policy, kein Zugriff auf das Display-Token.
 - Tokens werden nur als Hash gespeichert und einmalig angezeigt. Im Repo stehen keine Geheimnisse, nur Platzhalter.
 
-Mehr dazu im [Konzept](docs/concept.md) und in den [Entscheidungen](docs/decisions/).
+Mehr dazu unter [Sicherheit](docs/architecture/security.md) und in den [Entscheidungen](docs/decisions/).
 
 ## Wie das Projekt entsteht
-KI-Display wird vollständig mit Claude Code im Web entwickelt. Die Dokumentation unter `docs/` ist deshalb auf Englisch und dient vor allem Claude zur Selbstorganisation über Sitzungen hinweg; jede Architekturentscheidung ist als eigene Datei festgehalten.
+KI-Display wird vollständig mit Claude Code im Web entwickelt, nach der Struktur der [KI-Projektvorlage](https://github.com/hilderonny/kiprojektvorlage):
+- [`CLAUDE.md`](CLAUDE.md) enthält nur Ziel, Befehle, harte Regeln und eine Karte der Dokumentation.
+- [`docs/status.md`](docs/status.md) hält den aktuellen Stand fest; jede Sitzung beginnt dort.
+- Jede Entscheidung steht als eigene Datei mit Kontext und verworfenen Alternativen in [`docs/decisions/`](docs/decisions/).
+- Meilensteine werden gemeinsam geplant (`plans/`) und in einer frischen Sitzung umgesetzt.
+- `npm run check` prüft vor jedem Commit und in GitHub Actions auch die Dokumentation: Wortlimits, Verweise, und dass README, Stand und Code zusammenpassen.
+
+Die Dokumentation für Claude ist englisch, Spezifikation, Oberfläche und dieses README sind deutsch.
 
 ## Lizenz
 [0BSD](LICENSE) – frei nutzbar, ohne Bedingungen.

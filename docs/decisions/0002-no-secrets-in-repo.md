@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-16
+- **Note:** the repo is public since 0022.
 
 ## Context
 The repo is cloned into cloud sessions and is potentially public.

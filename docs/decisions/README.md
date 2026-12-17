@@ -1,7 +1,25 @@
 # Decisions
 
-One file per decision `NNNN-short-title.md` with: Status, Date, Context, Decision, Rationale, Alternatives.
-Superseded decisions are kept (`Status: superseded by NNNN`).
+One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumbered). This index lists every file with its status; `tests/meta.test.mjs` checks both. "Roadmap step N" in older decisions = milestone MN (`docs/status.md`).
+
+## Format
+```markdown
+# NNNN – <title>
+
+- **Status:** accepted | assumption | superseded by NNNN
+- **Date:** YYYY-MM-DD
+
+## Context
+## Decision
+## Rationale
+## Alternatives
+```
+
+- `accepted` = decided by the owner, binding.
+- `assumption` = made by Claude while implementing; the owner may overturn it (then a new file replaces it).
+- A changed decision gets a new file; the old one is kept with `Status: superseded by NNNN`. Never rewrite an accepted decision; add a `Note:` line pointing to the newer one.
+
+## Index
 
 | No. | Title | Status |
 |---|---|---|
@@ -27,3 +45,4 @@ Superseded decisions are kept (`Status: superseded by NNNN`).
 | [0020](0020-connector-auth-static-header.md) | Connector auth: static bearer token header (no OAuth) | accepted |
 | [0021](0021-waiting-and-error-screen.md) | Waiting and error screen (`show_status`, silence timeout) | accepted |
 | [0022](0022-public-repo-0bsd.md) | Public repository under 0BSD | accepted |
+| [0023](0023-structure-from-project-template.md) | Project structure from `kiprojektvorlage` | accepted |

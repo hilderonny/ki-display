@@ -26,7 +26,7 @@ Host check 2026-12-16 notes:
 | test-pc | Windows PC browser, LAN | admin CLI, 2026-12-16 | test display |
 
 Log:
-- 2026-12-17: PR #5 deployed. Connector "KI-Display" added in claude.ai (custom connector, static `Authorization: Bearer` caller token `claude`); `list_displays` shows test-pc online, `show_html` greeting displayed and acked. Claude Code web: tools also available (confirmed later 2026-12-17, roadmap step 5). Observation: generation can take seconds to minutes with no feedback on the display → feature request (status indicator).
+- 2026-12-17: PR #5 deployed. Connector "KI-Display" added in claude.ai (custom connector, static `Authorization: Bearer` caller token `claude`); `list_displays` shows test-pc online, `show_html` greeting displayed and acked. Claude Code web: tools also available (confirmed later 2026-12-17, M5). Observation: generation can take seconds to minutes with no feedback on the display → feature request (status indicator).
 
 - 2026-12-16: display `test-pc` (Windows PC, browser, LAN) created via CLI; connect + reconnect after disabling the network adapter ok. Unplugging the cable did not show the badge (OS keeps TCP silently) → client now reacts to the browser `offline` event and abandons dead sockets immediately (deployed with PR #6).
 

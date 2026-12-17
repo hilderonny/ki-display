@@ -4,7 +4,7 @@
 > The user reports after each section: step number + output (or "ok").
 > Placeholders: `<DOMAIN>` (e.g. `display.example.org`), `<ADMIN_USER>`, `<SSH_PORT>` (provider may use a non-22 port), `<BRANCH>`. Never put real values in the repo.
 
-Status: executed on the user's VPS (roadmap step 2 done 2026-12-16); actual state and deviations in `operations.md`.
+Status: executed on the user's VPS (milestone M2 done 2026-12-16); actual state and deviations in `operations.md`.
 
 Target OS: Ubuntu 26.04 (user's VPS; Debian 12/13 and Ubuntu 24.04 should work as well). Note: Ubuntu 26.04 ships sudo-rs and Rust coreutils; commands here avoid sudo flags they may not support. Commands run as `<ADMIN_USER>` with sudo unless noted.
 

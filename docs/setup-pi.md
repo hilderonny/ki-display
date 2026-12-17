@@ -4,7 +4,7 @@
 > Placeholders: `<DISPLAY_NAME>`, `<DISPLAY_TOKEN>`, `<RELAY_URL>`. Never put real values in the repo.
 > When handing steps to the user, Claude presents them in German.
 
-Status: outline – detailed steps follow after the display client (roadmap step 3).
+Status: outline – detailed steps follow after the display client (milestone M3).
 
 ## 1. Prerequisites
 - Raspberry Pi 4 or 5, power supply, microSD, HDMI cable, screen with HDMI-CEC
