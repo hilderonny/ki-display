@@ -1,6 +1,6 @@
 # Display setup (any browser device)
 
-> Executed by the user; Claude hands steps over in German. Pi kiosk specifics: `setup-pi.md` (roadmap step 4).
+> Executed by the user; Claude hands steps over in German. Pi kiosk specifics: `setup-pi.md` (milestone M4).
 > Placeholders: `<DOMAIN>`, `<NAME>` (display name, a–z 0–9 -), `<DISPLAY_TOKEN>`.
 
 ## 1. Create the display on the VPS

@@ -9,9 +9,10 @@
     "admin": "node dist/cli.js",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.client.json",
+    "screenshots": "tsx scripts/screenshots.ts",
     "verify:deployment": "NODE_USE_ENV_PROXY=1 tsx src/verify/run.ts"
   },
-  "license": "UNLICENSED",
+  "license": "0BSD",
   "dependencies": {
     "@fastify/websocket": "^11.3.8",
     "@modelcontextprotocol/sdk": "^1.32.2",

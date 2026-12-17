@@ -1,69 +1,46 @@
-# CLAUDE.md — KI-Display
+# CLAUDE.md – KI-Display
 
-## Project overview
-KI-Display shows content from Claude sessions (Claude Code on the web, Claude chat) on screens in the user's home, e.g. "show me the result in the kitchen".
-First use case: co-programming with public repositories. Personal data (mail, calendar) is out of scope for now.
+## Goal
+Claude sessions show content on screens at home ("show me the result in the kitchen"). A relay on the owner's VPS is a remote MCP server (`list_displays`, `show_html`, `show_url`, `show_status`, `power`) that pushes content to displays (any browser, Raspberry Pi kiosk). Spec (German, authoritative): `docs/spec.md`.
 
-Components:
-- **Relay** (user's VPS, public, HTTPS): remote MCP server (HTTP) with tools `show_html`, `show_url`, `show_status`, `list_displays`, `power`; stores every content item under an ID (history, latest state) and serves it with a Content-Security-Policy; pushes only URLs to displays via WebSocket and returns their ack (`shown` / `error`) to the caller.
-- **Display client** (one Raspberry Pi 4/5 per screen): Raspberry Pi OS Lite, cage + Chromium kiosk, client page with WebSocket, auto-reconnect, sandboxed iframe (`allow-scripts`, no `allow-same-origin`), small HDMI-CEC service, systemd watchdog. Outbound connections only.
+**Start every session by reading `docs/status.md`.** Read other docs only when the task needs them (doc map below).
 
-Relay stack (decision 0015): TypeScript on Node.js LTS, `@modelcontextprotocol/sdk`, Fastify + `@fastify/websocket`, `better-sqlite3`, Caddy (TLS) with a domain.
-
-Full concept: `docs/concept.md`. Decisions: `docs/decisions/`. Plan: `docs/roadmap.md`.
-
-## Directory structure
+## Commands
 ```
-CLAUDE.md                 this file (rules for Claude)
-README.md                 short project description (German)
-docs/
-  concept.md              goal, architecture, data flow, security model, stages
-  roadmap.md              milestones with acceptance criteria
-  setup-vps.md            step-by-step VPS setup (user executes)
-  setup-pi.md             step-by-step Pi setup (user executes)
-  setup-display.md        add a display on any browser device (user executes)
-  setup-connector.md      add the relay as claude.ai connector (user executes)
-  operations.md           actual state, updates, monitoring, troubleshooting
-  decisions/              one file per decision (NNNN-short-title.md)
-relay/                    relay + MCP server (TypeScript)
-  src/                    server.ts (routes), mcp.ts (tools), hub.ts (WebSocket), service.ts, store.ts (SQLite),
-                          protocol.ts (display protocol types), cli.ts (admin CLI), verify/ (deployment checks)
-  test/                   vitest integration tests (simulated displays)
-  deploy/                 systemd unit, Caddyfile, admin wrapper, update.sh, check-host.sh
-display-client/           display client (plain JS ES modules + JSDoc, no build), served by the relay at /display/
-pi/                       (planned) Pi system files: CEC service, systemd units, kiosk config
+npm run check                        # must be green before a commit (pre-commit hook, CI)
+npm --prefix relay run screenshots   # regenerate docs/images/
 ```
-Update this section when directories are added.
 
-## Language rules
-- English: this file, everything under `docs/` (Claude's self-organization), source code identifiers and code comments.
-- German: README, all UI text, and all chat answers/instructions to the user (translate setup steps from `docs/setup-*.md` when handing them over).
-- The user does not read `docs/` directly; they ask Claude about its contents.
+## Roles
+- The owner decides goals, scope, technology and everything users see.
+- Accepted decisions in `docs/decisions/` are binding.
+- Architecture/technology choice: propose 2–3 options with a recommendation; record the owner's choice.
+- Small missing detail: smallest sensible assumption, recorded with status `assumption`.
+- The owner works only via Claude Code on the web and runs setup guides by hand (`/setup-guide`).
 
-## Working rules
-1. **The user works only via Claude Code on the web in this repo.** No local tooling on their side beyond executing setup guides on VPS/Pi.
-2. **Document decisions.** Every architectural or technology decision gets a file in `docs/decisions/` (Status, Date, Context, Decision, Rationale, Alternatives). Superseded decisions are not deleted; mark them `Status: superseded by NNNN`. Update `docs/concept.md` if the concept changes.
-3. **Do not decide on the user's behalf.** When options exist, propose 2–3 with a recommendation; record the decision only after the user chooses.
-4. **Setup feedback loop.** The user sets up VPS and Pis manually:
-   - Claude writes numbered step-by-step guides (`docs/setup-*.md`), each step with the command, expected result and a check.
-   - The user reports results/errors (step number + output).
-   - Claude fixes the guide and records the actual state in `docs/operations.md` (what is installed, which versions, which steps were done, known deviations).
-   - After setup, Claude verifies the production endpoints itself with the deployment test suite (decision 0016) and records the result. A setup milestone is accepted only when this verification passes.
-   - Every development step must ship the guide updates and deployment checks needed to roll it out.
-   - Verification scope: only what the relay strictly needs and other applications cannot legitimately change; never check general host settings (SSH, firewall, other ports, updates) – the VPS is shared with other applications.
-5. **No secrets in the repo.** No tokens, passwords, IP addresses, hostnames of private infrastructure, or personal data. Use placeholders (`<VPS_HOST>`, `<CALLER_TOKEN>`, `<DISPLAY_TOKEN_KUECHE>`) and `.env.example`. Real values live only in `.env` files on the machines (gitignored).
-6. **Keep the roadmap current.** Mark milestones done only when their acceptance criterion is met and confirmed.
-7. Keep explanations short and precise.
+## Workflow
+`/plan-milestone` → `/implement-plan` (fresh session) → `/setup-guide` (rollout) → `/close-session` (every session: status, `README.md`, docs in the same commit).
 
-## Relay development
-```
-cd relay && npm ci
-npm test                 # integration tests incl. deployment checks; browser E2E tests (Playwright, skipped if unavailable)
-npm run typecheck        # relay TS + display client JSDoc (tsconfig.client.json)
-npm run build && npm start
-VERIFY_BASE_URL=https://<DOMAIN> npm run verify:deployment   # production checks (decision 0016)
-```
-Admin CLI and its output are German (UI text); MCP tool descriptions are English (read by Claude).
+## Rules
+- One fact, one place; repeated facts: `docs/meta/consistency.md`.
+- `README.md` is the public entry point and always reflects the current state.
+- No secrets, IPs, private hostnames or personal data in the repo; use placeholders.
+- English: everything Claude reads (code, commits, `docs/`, `plans/`, skills). German: UI, admin CLI output, `README.md`, `docs/spec.md`, chat with the owner. Terms: `docs/glossary.md`.
+- Do not build: personal data features, inbound connections to home devices.
+- No pull requests unless asked.
 
-## Git
-Develop on the branch given by the session; commit with clear messages; no PRs unless asked.
+## Changing instructions or the process
+Before editing this file, `docs/meta/`, `plans/README.md` or `.claude/`: read `docs/meta/authoring.md` and use `/change-process`.
+
+## Doc map
+| Question | File |
+|---|---|
+| What is done, what is next | `docs/status.md` |
+| What was decided and why | `docs/decisions/README.md` (index, then one file) |
+| How the code is organised | `docs/architecture/README.md` (index, then one topic file) |
+| What runs in production | `docs/operations.md` |
+| How the owner sets things up | `docs/setup-*.md` |
+| German term ↔ identifier | `docs/glossary.md` |
+| How a plan must look | `plans/README.md` |
+| How instructions are written | `docs/meta/authoring.md` |
+| Finished detail (never required reading) | `docs/archive.md` |

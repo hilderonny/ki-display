@@ -87,7 +87,7 @@ function main() {
       view.showStatus(msg);
       return { ok: true };
     },
-    // Screen power is handled by a local helper on the Pi (roadmap step 4); browsers cannot switch screens.
+    // Screen power is handled by a local helper on the Pi (milestone M4); browsers cannot switch screens.
     onPower: async () => ({ ok: false, detail: "Bildschirmsteuerung auf diesem Gerät nicht verfügbar" }),
   });
 

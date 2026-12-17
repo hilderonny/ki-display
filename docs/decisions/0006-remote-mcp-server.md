@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-16
+- **Note:** extended by 0021 (`show_status`); 0019 plans `add_display`/`remove_display`.
 
 ## Context
 Claude Code on the web and Claude chat integrate external capabilities via remote MCP connectors.

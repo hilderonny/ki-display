@@ -1,0 +1,15 @@
+{
+  "model": "opus",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "git config core.hooksPath .githooks; if [ ! -d relay/node_modules ]; then (cd relay && npm ci --silent); fi; true"
+          }
+        ]
+      }
+    ]
+  }
+}

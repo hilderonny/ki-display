@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-16
+- **Note:** process structure (status, plans, skills, assumptions) refined by 0023.
 
 ## Context
 The user works exclusively with Claude Code on the web in this repo. Claude has no access to VPS and Pis.

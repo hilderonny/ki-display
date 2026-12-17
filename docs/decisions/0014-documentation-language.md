@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-16
+- **Note:** 0023 adds `docs/spec.md` (German, owner's spec) as exception under `docs/`.
 
 ## Context
 `docs/` serves Claude's self-organization across sessions. The user queries content via Claude instead of reading docs directly.
